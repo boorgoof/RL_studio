@@ -1,0 +1,632 @@
+/* Contextual block list and live editing controls. */
+#studio{--inspector-width:276px}
+#inspector{
+  position:absolute;z-index:5;inset:0 auto 0 0;width:var(--inspector-width);
+  background:white;border-right:1px solid #dfe6f1;overflow:auto;
+  color:#213551;scrollbar-width:thin;
+}
+.inspectHead,.blockRow,.orderButtons,.boundaryChoice label{
+  display:flex;align-items:center;gap:8px;
+}
+.inspectHead{
+  position:sticky;top:0;z-index:1;justify-content:space-between;
+  background:white;border-bottom:1px solid var(--line);padding:10px 12px 10px 18px;font-size:15px;
+}
+.inspectBody{padding:16px}
+.inspectBody h4{margin:21px 0 7px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#576d88}
+.inspectBody h4:first-child{margin-top:0}
+.inspectBody h3{margin:6px 0 12px;overflow-wrap:anywhere;font-size:17px}
+.inspectBody p,.inputGroup small,.boundaryChoice small{
+  display:block;font-size:12px;line-height:1.55;color:#5a6c85;margin:5px 0 12px;
+}
+.inspectBody button{font-size:13px}
+.inspectBody .wide{width:100%;justify-content:center}
+.inputGroup{margin:12px 0;padding:8px 4px 4px;background:#f8faff;border:1px solid #e3eaf5;border-radius:10px}
+.inputGroup[data-side="0"]{background:#f6f3ff;border-color:#e4dcfa}
+.inputGroup[data-side="0"] b{color:#7050b9}
+.inputGroup[data-side="2"]:not(:has(button)){display:none}
+.inputGroup.over{outline:2px solid #5981e1}
+.inputGroup b{display:block;color:#546782;font-size:12px;margin:2px 6px 5px}
+.inputGroup small{margin:5px}
+.inspectBody .blockRow{padding:9px 7px;width:100%;text-align:left;justify-content:flex-start;white-space:normal}
+.blockRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.blockRow i{display:block;width:9px;height:9px;border-radius:3px;margin:0 4px}
+.blockRow[draggable]{cursor:grab}
+.blockRow .icon{color:#7b8ca4;width:15px}
+.blockRow:hover{background:#e8efff}
+#allBlocks{color:#2757c7;padding:5px 0 10px}
+#inspector label{display:grid;font-size:12px;gap:6px;margin:12px 0}
+#inspector select,#inspector textarea{background:#fafbfe;width:100%;font-size:13px;padding:8px}
+.orderButtons button{flex:1;padding:8px}
+#paper .inspected>.target{stroke-width:5;filter:drop-shadow(0 3px 8px #31538844)}
+.boundaryChoice{border:0;padding:0;margin:16px 0}
+.boundaryChoice legend{font-weight:600;font-size:13px;margin-bottom:8px}
+.exampleEditor .boundaryChoice label{display:flex;padding:12px 14px;border:1px solid #dee5ee;border-radius:10px;cursor:pointer}
+.boundaryChoice label:has(:checked){background:#f2f6ff;border-color:#7c9be9}
+.boundaryChoice input{width:16px;flex-shrink:0;margin:0}
+.boundaryChoice small{margin:3px 0 0}
+#scale [title="Add input"],#scale [title="Edit diagram"]{background:#eff4ff;color:#2155bf}
+#studio.withInspector #scale [title="Add input"]{display:none}
+@media(min-width:1000px){
+  .withInspector #paper.reading{left:var(--inspector-width)}
+  #studio.withInspector #scale{left:calc(var(--inspector-width) + 18px)}
+  #studio.withInspector #scale [title="Edit diagram"]{display:none}
+}
+@media(max-width:999px){
+  #inspector{box-shadow:6px 0 22px #1f367120;max-width:90vw}
+  #hint{display:none}
+}
+@media(max-width:680px){
+  #scale{left:10px;right:10px;transform:none;width:auto;max-width:none;flex-wrap:wrap;justify-content:center}
+  #scale button{font-size:12px;gap:3px}
+  #scale [title="Add input"] .icon,#scale [title="Edit diagram"] .icon,#scale [title="Data & arrows"] .icon{display:none}
+  #paper.reading{bottom:112px}
+}
+
+@media(max-width:680px){
+ #scale{height:auto;max-height:none;bottom:10px}
+ #scale i{flex-basis:100%;height:0}
+ #toast{bottom:116px}
+}
+
+body:not(.editing) #envControl, #env[hidden]{display:none}
+#envControl{display:flex;align-items:center;min-width:0;gap:0;border:1px solid var(--line);border-radius:10px}
+.editing #env{border:none;gap:9px;padding-right:8px}
+#env .icon{width:14px;color:#60749b;flex-shrink:0}
+#switchEnv{padding:9px 7px;border-left:1px solid var(--line);border-radius:0 9px 9px 0}
+#renameInline{width:clamp(115px,16vw,240px);margin:0;padding:8px;font-size:14px}
+#envList{position:fixed;inset:auto;margin:0;padding:10px;width:min(300px,95vw);max-height:72vh;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #172e5825;background:white}
+#envList h4{margin:8px 10px 12px}
+#envList button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#envList hr{margin:7px 0}
+.scopeBar{padding:14px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:#eff5ff;color:#23479d;border-radius:12px;margin:6px 0 16px;font-size:14px}
+.scopeBar span{line-height:1.55;color:#425675;overflow-wrap:anywhere}
+.scopeBar.custom,.scopeBar:has(#local:checked){background:#fff5df;color:#874a0d}
+.scopeChoices,.sheet .scopeChoices label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sheet .scopeChoices label{background:white;border:1px solid #d5deef;padding:9px 13px;border-radius:9px;cursor:pointer;margin:0}
+.sheet .scopeChoices label:has(:checked){border-color:currentColor}
+.sheet .scopeChoices input{width:16px;height:16px;margin:0;accent-color:currentColor}
+@media(max-width:1250px){#hint{display:none}}
+@media(max-width:680px){#envControl{margin-right:auto;max-width:45vw}}
+.blockStatus{font-size:10px;font-weight:600;background:#eff4ff;color:#325aa2;padding:3px 6px;border-radius:6px}
+.blockStatus.custom{background:#fff0d6;color:#894700}
+#envList button.list{justify-content:flex-start}
+#envList button.list .icon{margin-left:0}
+#toast{pointer-events:none;bottom:90px}
+@media(max-width:680px){#toast{bottom:134px;width:max-content;max-width:90vw}}
+
+body:not(.showExample) #examplePage,.showExample #studio > :not(#examplePage,#editorPage){display:none}
+#examplePage{height:100%;overflow:auto;background:#f6f8fc}
+.runPage{margin:auto;max-width:1180px;padding:34px 26px 56px;overflow-wrap:anywhere}
+.runHeading,.frameNav,.runHistory{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.runHeading small{letter-spacing:.08em;font-weight:650;color:#315bcb}
+.runHeading h1{font-size:27px;margin:9px 0 0;letter-spacing:-.7px}
+.runIntro{margin:8px 0 22px}
+.runLayout{display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1.25fr);gap:20px;align-items:start}
+.runCard{background:white;border:1px solid #dfe5ef;border-radius:17px;padding:22px;box-shadow:0 3px 8px #2c407006}
+.runCard p{white-space:pre-wrap;font-size:14px}
+.frameNav{margin-bottom:20px}
+.frameNav button{background:#eff4ff;color:#2551c2}
+.runMap{display:grid;grid-template-columns:repeat(var(--width),minmax(0,1fr));gap:5px;margin:10px auto;width:min(100%,310px)}
+.runMap span{display:grid;place-content:center;aspect-ratio:1;padding:0;background:#f1f5fb;color:#50637a;font-weight:650;opacity:1;font-size:clamp(11px,calc(70px / var(--width)),17px)}
+.runMap .visited{background:#d6eaff;color:#174e94}
+.runMap .hole{color:white;background:#344761}
+.runMap .goal{background:#13765b;color:white}
+.runMap .current{outline:3px solid #2454db;outline-offset:-3px}
+.runMap .current:not(.goal){color:white;background:#2856cf}
+.runPhoto{width:100%;max-height:300px;object-fit:contain;border-radius:10px}
+.runPhoto[hidden],#dropPhoto[hidden]{display:none}
+.historyScroll{overflow:auto;max-height:410px;position:relative}
+.historyScroll table{border-collapse:collapse;width:100%;font-size:14px;min-width:380px}
+.historyScroll td,.historyScroll th{padding:12px 9px;border-bottom:1px solid #e6ecf5;text-align:left;white-space:pre-wrap}
+.historyScroll th{position:sticky;top:0;background:#f4f7fc;color:#52637c;font-size:12px}
+.historyScroll tr{cursor:pointer}
+.historyScroll button{padding:4px 7px;color:inherit}
+.historyScroll tr.current,.historyScroll tbody tr:hover{background:#edf4ff;color:#2451ba}
+.runExplanation,.frameNote{padding:15px 18px;background:#f6f8fc;border-radius:12px;margin:20px 0 12px}
+@media(max-width:900px){.runLayout{grid-template-columns:1fr}.runPage{padding:18px 10px}.runHeading h1{font-size:21px}.runCard{padding:14px}.frameNav button{padding:7px}.runHistory{gap:0}}
+@media(max-width:600px){#route button[title="Guide"]{display:none}.editing #route{justify-content:flex-start;overflow-x:auto}.editing #route select{flex-shrink:0}}
+.runCard{min-width:0}
+.runMap span{min-width:0;border-radius:6px}
+@media(max-width:900px){
+  .runLayout{grid-template-columns:minmax(0,1fr)}
+  .frameNav{font-size:13px;gap:3px}
+  .frameNav button{font-size:12px}
+  .runHeading{align-items:flex-start}
+  .runHistory button{padding:5px}
+  .runPage{width:100%;min-width:0}
+}
+
+.runPage{padding-top:22px}
+.runHistory select{max-width:235px;margin:0;font-size:13px}
+.runHistory{flex-wrap:wrap}
+.runPage .runLayout{align-items:stretch;gap:16px}
+.runPage .runCard{padding:18px 22px}
+.runPage .runMap+p{font-size:12px;text-align:center}
+.runPage .runPhoto{height:290px;object-fit:contain;background:#f6f8fc}
+.frameCaption{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:13px;color:#556780}
+.frameCaption{margin-top:12px;border-top:1px solid #e4ebf3;padding-top:12px}
+.frameCaption b{color:#192b49}
+.emptyPhoto{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#f2f6fd;height:230px;width:100%;border:1px dashed #9cb4db;color:#2759bd;white-space:normal}
+.emptyPhoto small{font-weight:400;color:#556780}
+.historyPanel h2{margin-bottom:12px}
+.runPage .historyScroll td,.runPage .historyScroll th{padding:8px 10px}
+.runPage .historyScroll tr.current{box-shadow:inset 3px 0 #2059d7}
+.exampleEditor .frameInput{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center}
+.frameInput textarea{field-sizing:content;min-height:42px}
+@media(max-width:850px){
+.runHeading{flex-wrap:wrap}
+.runPage .runCard{padding:13px}
+.runHistory select{max-width:100%}
+}
+.runImport{background:#edf4ff;padding:14px 18px;border-radius:12px;margin:12px 0 20px}
+.runImport summary{cursor:pointer;color:#2853ac;font-weight:600}
+.runImport button{margin-bottom:14px}
+#importResult{color:#13765b}
+.runMap .current.hole{background:#a12c43;outline-color:#a12c43}
+.runHeading .runHistory{flex-shrink:0}
+@media(max-width:1060px){.runHeading{flex-wrap:wrap}.runHeading .runHistory{max-width:100%}}
+.blockLine{display:flex;align-items:center;gap:2px}
+.blockLine .blockRow{flex:1;min-width:0}
+.episodeReader{padding:18px 20px;margin:12px 0 18px;background:#f6f8fc;border-radius:12px;overflow-wrap:anywhere}
+.episodeReader small{color:#2358b9;font-weight:650}
+.episodeReader h3{margin:10px 0}
+.episodeReader p{white-space:pre-wrap;line-height:1.6;margin:10px 0 0}
+.runPage>.runHeading{margin:0 0 18px;gap:12px}
+.runPage .runLayout{grid-template-columns:minmax(0,1fr)}
+.runPage .runMap{width:min(100%,268px)}
+.runPage .historyScroll{max-height:70vh}
+.historyPanel h2{margin-bottom:18px}
+.outcome{padding:10px 12px;background:#eff4ff;border-radius:8px}
+.runPage .variableScroll td:last-child{font-family:monospace;font-size:15px}
+@media(max-width:900px){.runPage .runLayout{grid-template-columns:minmax(0,1fr)}.runPage #chooseRun{font-size:16px;width:100%}}
+.runPage>.runHeading h1{font-size:clamp(21px,2vw,28px);margin:0;overflow-wrap:anywhere;letter-spacing:-.6px}
+.runHistory #chooseRun{width:156px;margin:0;font:inherit;font-size:14px;color:#234580}
+.historyPanel{min-width:0}
+.historyScroll th{min-width:74px;overflow-wrap:anywhere}
+#stepTable{overflow-x:auto;margin-bottom:8px}
+#movesGrid{min-width:calc(var(--cells) * 144px + 40px)}
+#movesGrid>.dataRow{align-items:center}
+#movesGrid .measureName{display:flex;align-items:center;margin:0;gap:0}
+#movesGrid .measureName input{margin:0;padding:7px;min-width:0;font-size:13px}
+#movesGrid .measureName button{padding:6px}
+dialog:has(#stepTable){width:min(980px,96vw)}
+
+/* Block editor: leave the diagram and example tables at their own scale. */
+.sheet .scopeBar{padding:7px 12px;margin:4px 0 9px;font-size:13px;gap:6px 12px}
+.sheet .scopeChoices label{padding:5px 8px}
+.sheet .field :is(input,textarea){line-height:1.35;font-size:13px;min-width:0}
+.sheet .field :is(.formula,.symbol),.sheet .termSymbol{font-size:16px}
+.sheet .field textarea.variable{font-size:12px}
+.sheet .field label{margin:0}
+.sheet .field .rowactions{align-self:center}
+.sheet .field .termSymbol{display:block;padding:2px 4px}
+.sheet .columnHeads{padding-block:9px}
+.sheet .reference :is(td,th){padding:6px 8px;font-size:13px}
+.sheet #sourcesTable :is(select,textarea),.sheet .dataRow textarea{margin:0;padding:6px 8px;min-height:32px;font-size:13px;line-height:1.35}
+.sheet .dataRow{margin:4px 0}
+.sheet .pair label,.sheet .equation label{min-width:0}
+.sheet .pair :is(input,textarea),.sheet .equation textarea{min-height:36px;padding:7px 9px;line-height:1.35}
+.sheet > .equation #formula{font-size:17px}
+@media(min-width:880px) and (max-width:1120px){
+  .sheet .variableTable{--cols:50px 1.4fr 1.6fr 40px 72px 1.7fr 2fr 72px}
+  .sheet .variableTable.vectors{--cols:56px 1.5fr 2fr 44px 1.6fr 2fr 72px}
+  .sheet .field,.sheet .columnHeads{gap:3px;padding-inline:5px}
+}
+@media(max-width:879px){
+  .sheet .field{gap:5px 8px;padding:8px}
+  .sheet .field label span{font-size:11px;padding-left:0}
+  .sheet .field .rowactions{gap:6px}
+  .sheet .dataRow{grid-template-columns:repeat(var(--cells),minmax(0,1fr)) 25px}
+}
+
+.runMeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.frameCaption{flex-wrap:wrap}
+.frameCaption .outline{font-size:13px}
+
+/* Dedicated editing workspace */
+#editorPage{
+  --topSize:66px;position:fixed;inset:var(--head) 0 0;
+  width:min(940px,94vw);max-width:96vw;max-height:calc(100dvh - var(--head) - 42px);
+  margin:auto;overflow:hidden;padding:0;border:1px solid #dfe5f1;border-radius:17px;
+  color:#182943;background:white;box-shadow:0 20px 70px #11234538;
+}
+#editorPage::backdrop{background:linear-gradient(transparent var(--head),#12234552 var(--head))}
+#editorPage:has(.sheet){width:min(1280px,94vw)}
+#editorPage:has(#stepTable){width:min(1110px,94vw)}
+.pageWorkspace{max-height:calc(100dvh - var(--head) - 44px);overflow:auto;overscroll-behavior:contain;scroll-padding:85px 0}
+.pageTop{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
+  background:white;border-bottom:1px solid var(--line);min-height:var(--topSize);padding:12px 22px}
+#backToView{color:#455875;background:#f1f4fa;flex-shrink:0;font-size:13px;padding:10px 14px;order:3}
+#backToView:hover{background:#e2ebff;color:#2549a4}
+.pageTop h1{margin:0;font-size:20px;letter-spacing:-.5px;overflow-wrap:anywhere;outline:none}
+.pageTop .draftStatus{margin-left:auto;color:#657692;font-size:12px;order:2}
+#saveEditor{font-size:13px;padding:11px 18px;order:4;box-shadow:0 2px 4px #2548be24}
+.pageBody{padding:22px 26px}
+.pageBody:has(.sheet){padding:8px 0 0}
+#editorPage .actions{padding:14px 0 0;margin:20px 0 0;border-top:1px solid var(--line);position:static}
+#editorPage .actions:not(:has(button)){display:none}
+#editorPage .sheet+.actions{padding:12px 18px;margin:0}
+#editorPage .columnHeads{top:var(--topSize)}
+#editorPage :is(#setguide,#setnote,#feedback,#inputDesc,.noteCard textarea){
+  width:100%;field-sizing:content;resize:vertical;padding:14px;font:400 16px/1.65 Inter,Arial,sans-serif;
+  border:1px solid #cdd8ea;background:white;min-height:120px;color:#192338;overflow-wrap:anywhere
+}
+#editorPage #setguide{min-height:clamp(340px,52vh,780px)}
+#editorPage #setnote{min-height:240px}
+#editorPage .noteCard{grid-template-columns:1fr 1fr 32px;gap:4px 14px;padding:12px;margin:12px 0;border-radius:10px;background:white}
+#editorPage .noteCard label{min-width:0}
+#editorPage #noteGrid .noteCard label:nth-child(3){grid-column:1/-1}
+#editorPage .noteCard button{grid-area:1/3;align-self:center}
+#editorPage #noteGrid .noteCard label:nth-child(-n+2) textarea{min-height:48px;padding:8px 12px}
+#editorPage #noteGrid .noteCard label:nth-child(3) textarea{min-height:160px}
+#editorPage .episodeReader{background:white;margin:0;padding:0 0 14px}
+#editorPage .episodeReader p{font-size:16px;line-height:1.75}
+@media(max-width:740px){
+ .pageTop{gap:8px;padding:9px 10px;min-height:58px;flex-wrap:wrap}
+ .pageTop .draftStatus{display:none}.pageTop h1{font-size:16px;flex:1;min-width:100px}
+ #backToView,#saveEditor{padding:8px;font-size:12px}
+ #saveEditor{margin-left:auto}
+ .pageBody{width:100%;padding:14px;margin:0;border:none;border-radius:0}
+ #editorPage .noteCard{grid-template-columns:1fr 32px;padding:8px}
+ #editorPage .noteCard button{grid-area:1/2}
+ #editorPage #noteGrid .noteCard label:nth-child(2){grid-column:1/-1}
+}
+
+.runPage{max-width:1460px}
+.runHeading .algorithmName{display:inline-block;margin:0 0 0 14px;padding:5px 10px;font-size:14px;letter-spacing:0;border-radius:8px;background:#e6eeff}
+.runPage #frameCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:center}
+#frameCard .frameNav{grid-column:1;grid-row:1;margin:0;justify-content:flex-start;gap:20px}
+#frameCard .frameCaption{grid-column:2;grid-row:1;margin:0;padding:0;border:none}
+#frameCard>:is(.runMap,.runPhoto,.emptyPhoto,p){grid-column:1/-1;margin:0 auto}
+
+#frameCard .emptyPhoto{height:110px}
+.historyPanel .timelineHelp{font-size:13px;color:#516384;margin:0 0 12px}
+.runPage .historyScroll tr>*{vertical-align:middle}
+.historyScroll .calcColumn{width:53%;min-width:460px}
+.calcValues{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;align-items:center;overflow-wrap:anywhere;white-space:pre-wrap}
+.calcValues+.calcValues{border-top:1px solid #dfe6f2;margin-top:8px;padding-top:8px}
+th .calcValues{margin-right:40px}
+.calcCell{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:center}
+.calcCell .calcValues span:nth-child(2){font:17px/1.5 Georgia,serif}
+.historyScroll .editCalculation{color:#295cbe;background:#f0f5ff;padding:7px}
+#mathTools{display:flex;flex-wrap:wrap;gap:5px;padding:10px;background:#eef3ff;border-radius:10px}
+#mathTools button{background:white;padding:6px 10px;font-size:14px}
+#calculationGrid{margin-bottom:24px}
+#calculationGrid .dataRow{grid-template-columns:1fr 2.3fr 1fr 34px;align-items:center;gap:10px}
+#calculationGrid label{min-width:0}
+#calculationGrid textarea{field-sizing:content;min-height:78px;margin-top:4px;font:16px/1.5 Inter,Arial,sans-serif}
+#calculationGrid .calcFormula{font:18px/1.5 Georgia,serif}
+@media(max-width:740px){
+ .runPage #frameCard{display:flex;flex-direction:column}
+ #frameCard .frameNav{gap:6px;justify-content:space-between;width:100%}
+ #calculationGrid .dataRow{grid-template-columns:1fr 1fr 32px;border-bottom:1px solid var(--line)}
+ #calculationGrid label:nth-child(2){grid-column:1/-1;grid-row:2}
+ #calculationGrid .danger{grid-column:3;grid-row:1}
+}
+.historyScroll .mobileCalc{display:none}
+@media(max-width:900px){
+  .historyScroll .mobileCalc{display:inline-flex}
+  .historyScroll .calcCell .editCalculation{display:none}
+  .historyScroll .calcCell{grid-template-columns:minmax(0,1fr)}
+  .historyScroll th .calcValues{margin-right:0}
+  .historyScroll tr>:first-child{position:sticky;left:0;background:white;min-width:100px;white-space:nowrap}
+  .historyScroll tr.current td:first-child{background:#edf4ff}
+  .historyScroll thead tr th:first-child{z-index:2;background:#f4f7fc}
+  .historyScroll tr td:first-child button{display:inline-flex;vertical-align:middle}
+}
+
+/* Shared visual hierarchy across the embedded editors. */
+#editorPage .pageBody :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{
+ outline:2px solid #4779ff;outline-offset:0;border-color:transparent;box-shadow:0 0 0 5px #4779ff13;background:white
+}
+#editorPage .pageBody :is(input,textarea)::placeholder{color:#8794a9}
+#editorPage .pageBody>.episodeReader h3{font-size:21px;line-height:1.4;margin:12px 0 22px}
+#editorPage .episodeReader small{display:none}
+#editorPage .pageBody p{color:#536580;line-height:1.55}
+#editorPage .pageBody #runError{color:#ae3243}
+#editorPage .pageBody .exampleEditor>p:first-child{margin:0 0 18px}
+#editorPage .scopeBar{background:white;border-bottom:1px solid #e6ebf4;padding:2px 0 14px;border-radius:0;color:#415675}
+#editorPage .scopeBar span{font-size:12px;color:#667993}
+#editorPage .scopeChoices{border-radius:9px;background:#eff3fa;padding:3px;gap:2px}
+#editorPage .scopeChoices label{position:relative;background:transparent;border:0;color:#52637d;padding:6px 12px;font-weight:550;font-size:12px}
+#editorPage .scopeChoices label:has(:checked){background:white;color:#214ec5;box-shadow:0 1px 5px #1229491a}
+#editorPage .scopeChoices input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#editorPage .scopeChoices label:focus-within{outline:2px solid #7192ff}
+#editorPage .sheet>.equation{background:#f6f8fc;padding:12px 14px;border:1px solid #e7edf6}
+#editorPage .sheet>.equation label{color:#374c68}
+#editorPage .sheet>.equation #formula{border-color:#d7dfeb}
+#editorPage .sheet .rowtools{margin:16px 0 10px}
+#editorPage .rowtools strong{color:#233a59;font-size:15px}
+#editorPage .rowtools button,#addColumn,#addCalculation,#movesGrid>button{color:#2455c8;border:1px solid #d5e0fc;background:#f6f9ff;padding:8px 12px;font-size:13px}
+#editorPage .rowtools button:hover,#addColumn:hover,#addCalculation:hover,#movesGrid>button:hover{background:#e8efff}
+#editorPage .field:hover:not(:focus-within){background:#f8faff}
+#editorPage .field .rowactions button{opacity:.68}
+#editorPage .field:hover .rowactions button,#editorPage .field:focus-within .rowactions button{opacity:1}
+#editorPage .field :is(input,textarea):hover{border-color:#cdd8eb}
+#editorPage .exampleEditor h4{font-size:15px;letter-spacing:0;text-transform:none;color:#273d5a;margin:22px 0 10px}
+#editorPage .exampleEditor>.runHeading{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+#editorPage .exampleEditor>.runHeading h4{margin:0}
+#editorPage .exampleEditor>.runHeading+small{margin-top:4px}
+#movesGrid section{counter-reset:step}
+#movesGrid .dataRow{grid-template-columns:34px repeat(var(--cells),minmax(0,1fr)) 30px;align-items:center}
+#movesGrid .dataRow::before{content:"Step";color:#617492;font-size:12px;text-align:center}
+#movesGrid section .dataRow::before{counter-increment:step;content:counter(step);font-weight:600}
+#movesGrid .dataRow textarea{field-sizing:content;min-height:42px;resize:vertical;line-height:1.45}
+#movesGrid>.dataRow{background:#f3f6fc;padding-block:6px;border-radius:9px;color:#3c526e}
+#movesGrid section .dataRow{margin:8px 0}
+#mathTools{display:grid;gap:8px;background:#f3f6fc;border:1px solid #e4eaf5;padding:12px 14px}
+#mathTools>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#mathTools strong{width:78px;font-size:12px;color:#526582}
+#mathTools button{border:1px solid #dae3f1;color:#294a83;min-width:34px;padding:6px 11px}
+#mathTools button:hover{border-color:#759af8;color:#194ac6;background:#edf3ff}
+#mathTools>div:last-child button{font:17px/1.1 Georgia,serif}
+#calculationGrid{padding-bottom:20px;border-bottom:1px solid #e6ebf4}
+#frameFile{margin-top:5px;background:#f9fbfe;border-style:dashed}
+#frameFile::file-selector-button{border:1px solid #d5e0fc;border-radius:6px;background:white;color:#2455c8;padding:8px 14px;margin-right:12px;cursor:pointer}
+@media(max-width:740px){
+ #mathTools strong{width:100%}
+ #editorPage .sheet>.equation{padding:9px}
+ #editorPage .scopeChoices label{padding:6px 9px}
+}
+.blockPicker{width:160px;margin:0;color:#2853ab;font-size:13px;padding:8px}
+@media(max-width:740px){
+ .blockPicker{display:none}
+ #editorPage{width:96vw;max-height:calc(100dvh - 26px);inset:0}
+ #editorPage::backdrop{background:#12234552}
+ #editorPage .pageWorkspace{max-height:calc(100dvh - 28px)}
+}
+@media(min-width:741px){
+ #editorForm:has(#u0){display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
+ #editorForm:has(#u0)>:is(label:nth-child(7),small,.actions){grid-column:1/-1}
+ #editorForm :is(#u2,#u3){min-height:180px;field-sizing:content;line-height:1.55}
+}
+
+
+#editorPage .equation[hidden],.formulaEntry[hidden]{display:none}
+.formulaToggle{color:#2958bc;font-size:13px;margin:6px 0}
+#editorPage .stepValues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+#editorPage .stepValues label{margin:0;font-size:13px;color:#405272}
+.frameEditor textarea{field-sizing:content;line-height:1.55;min-height:42px}
+.stepValue{margin-top:5px}
+.quantityHeading{display:flex;align-items:baseline;gap:8px 15px;flex-wrap:wrap;margin:24px 0 14px}
+.quantityHeading h2{font-size:17px}
+.quantityHeading small{margin:0}
+#quantities h3{margin:14px 0 0;padding:8px 12px;color:#325999;font-size:13px;font-weight:650;background:#eff4fc;border-radius:7px}
+.quantityRow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) 38px 28px;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid #e8edf5}
+.quantityName{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;overflow-wrap:anywhere}
+.quantityName strong{font:600 14px/1.5 monospace}
+.quantityName i{width:auto;height:auto;margin:0;color:#2459ba;font:italic 17px Georgia;background:none}
+.quantityName small,.quantityName p{margin:0;font-size:12px}
+.quantityName p{flex-basis:100%}
+.toggleMath{background:#f4f6fb;color:#415577;font:italic 17px Georgia}
+.toggleMath[aria-expanded=true],.toggleMath:hover{background:#dfebff;color:#204dbb}
+.formulaEntry{grid-column:1/-1}
+.formulaEntry .calcFormula{font:17px/1.45 Georgia,serif;background:#fafbff}
+#mathTools{margin:8px 0}
+#addCalculation{margin-top:14px}
+.frameExtras{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.frameExtras summary{cursor:pointer;font-weight:600}
+.historyScroll .calcColumn{width:45%;min-width:315px}
+.quantityLine{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere}
+.quantityLine+.quantityLine{margin-top:5px}
+.quantityLine b{font:600 13px monospace}
+.quantityLine em{font:16px Georgia;color:#355b97}
+@media(max-width:620px){
+ .quantityRow{grid-template-columns:minmax(0,1fr) 36px 26px;padding:10px 0}
+ .quantityName,.quantityKey{grid-column:1/-1}
+ .quantityHeading{margin-top:16px}
+}
+#saveEditor{margin-left:0!important}
+.extraHeading:has(+ #extraQuantities:empty){display:none}
+#editorPage #backToView{margin-left:0}
+
+/* The same four signals in the timeline and step editor. */
+.stepButtons{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.historyScroll tr>td:first-child{width:105px}
+.historyScroll .quantityLine{min-width:100px;max-width:310px;gap:3px 9px}
+.historyScroll .quantityLine em{flex-basis:100%}
+.historyScroll tr>td{min-width:95px;overflow-wrap:anywhere}
+.historyScroll .quantityLine b{font-size:12px}
+#editorPage:has(.signalGrid){width:min(1120px,94vw)}
+.signalGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.signalGroup{background:white;border:1px solid #dfe6f0;border-radius:12px;min-width:0;padding:14px}
+#quantities .signalGroup h3{margin:-14px -14px 12px;border-radius:11px 11px 0 0;padding:12px 15px;font-size:15px}
+#quantities .signalGroup.action h3{background:#ffF5db;color:#865515}
+#quantities .signalGroup.reward h3{background:#fff0f2;color:#ad304d}
+#quantities .signalGroup.state h3{background:#e2f6d5;color:#397925}
+.signalGroup .quantityRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;padding:8px 0}
+.signalGroup .quantityRow:last-child{border:0}
+.signalGroup .quantityRow:has(#mathTools){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}
+.signalGroup .quantityName{gap:4px 8px}
+.signalValue{display:grid;align-items:center;grid-template-columns:1fr 1.3fr;gap:10px;font-size:13px;margin:6px 0}
+.otherSignals{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:14px}
+.otherSignals summary{font-weight:600;cursor:pointer}
+.otherSignals[open] summary{margin-bottom:14px}
+.resetMeta textarea{field-sizing:content;min-height:42px}
+@media(max-width:820px){.signalGrid{grid-template-columns:1fr}}
+@media(max-width:620px){.signalGroup .quantityRow,.signalGroup .quantityRow:has(#mathTools){grid-template-columns:minmax(0,1fr) 36px}.signalValue{grid-template-columns:1fr;gap:4px}}
+.manageSteps hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.manageSteps label{font-size:14px;color:#213553;font-weight:600;margin-bottom:8px}
+.manageSteps small{margin:8px 0 0}
+.manageSteps .flex{gap:8px;flex-wrap:wrap}
+.manageSteps :is(input,select){flex:1;min-width:78px}
+#deleteStep{color:#ab1d3b;background:#ffedf1}
+#deleteStep:hover:not(:disabled){background:#ffdae2}
+#route .stepNav{display:flex;align-items:center;gap:2px;white-space:nowrap;flex-shrink:0}
+#route .stepNav button{padding-inline:9px;font-variant-numeric:tabular-nums}
+#route .stepNav button:not(.active){font:20px/1 Arial;padding:6px 9px}
+#route .stepNav button:disabled{opacity:.35}
+.manageSteps .deleteHeading{justify-content:space-between;margin-bottom:14px}
+.manageSteps .deleteHeading label{display:flex;align-items:center;gap:7px;margin:0}
+.manageSteps #deleteRange{min-width:0;width:16px;height:16px;margin:0}
+.manageSteps .deleteFields{align-items:flex-end}
+.manageSteps .deleteFields label{flex:1;min-width:84px;margin:0}
+.manageSteps .deleteFields input{margin:6px 0 0;width:100%}
+.manageSteps #jumpManage{margin-top:16px;color:#2454bb;padding-left:0}
+.manageSteps input[type="number"]{font-variant-numeric:tabular-nums}
+#movesGrid section .danger{padding:6px;color:#b72643}
+#movesGrid section .danger:hover{background:#ffebef}
+
+#quantities .signalGroup.obs h3{background:#105039;color:white}
+.signalGroup.obs{border-color:#b0d7c3}
+.historyScroll thead th:nth-child(2){color:#105039}
+.signalMath{font:16px Georgia;color:#355b97;overflow-wrap:anywhere}
+#editorPage .mainValue label{color:#334967;font-size:13px;margin:0}
+.sheet .blockValue{margin:8px 0}
+#editorPage #blockValue{min-height:36px;padding:7px 9px}
+.sheet #mathTools,.quantityRow #mathTools{grid-column:1/-1;width:100%;min-width:0;margin:6px 0}
+#mathTools button{white-space:normal}
+#editorPage .field #mathTools button{font-size:13px}
+#editorPage .field #mathTools>div:last-child button{font:17px Georgia}
+@media(min-width:880px){
+ .sheet .variableTable.vectors{--cols:.65fr 1.4fr 1.75fr 58px 1.4fr 1.65fr 1.7fr 76px}
+ .rewardSheet .variableTable{--cols:.68fr 1.25fr 1.65fr 48px 80px 1.25fr 1.6fr 1.8fr 76px}
+}
+@media(max-width:879px){
+ .field .col-actual{grid-column:1/-1;grid-row:5}
+ .field:has(.col-actual) .rowactions{grid-row:6}
+}
+#umlPage .umlBar{flex-wrap:wrap;gap:8px}
+#umlPage .umlBar p{overflow-wrap:anywhere;min-width:0;flex:1}
+#umlPage img.modelChart{max-width:none}
+.umlImport p{line-height:1.55}
+.umlImport a{color:#2555c3}
+#umlPreview{overflow-wrap:anywhere}
+#umlPreview img{max-width:100%;max-height:210px;display:block;margin:auto}
+@media(max-width:760px){#umlPage .umlBar{padding:10px}#umlPage .umlBar p{display:none}}
+@media(max-width:620px){
+  #editorPage .quantityRow.mainValue{grid-template-columns:minmax(0,1fr) 36px}
+  #editorPage .mainValue label{grid-column:1/-1}
+  #editorPage .quantityRow.mainValue .quantityValue{grid-column:1}
+  #editorPage .quantityRow.mainValue .toggleMath{grid-column:2}
+  .sheet .field .col-actual{grid-row:3}
+  .sheet .field:has(.col-actual) .col-description{grid-row:4}
+  .sheet .field:has(.col-actual) .col-formula{grid-row:5}
+  .sheet .field:has(.col-actual) .col-explanation{grid-row:6}
+  .sheet .field:has(.col-actual) .rowactions{grid-row:7}
+}
+
+/* Diagram library */
+.umlLibrary{display:grid;grid-template-columns:260px minmax(0,1fr);height:100%;background:#fff;min-height:0}
+.umlList{display:flex;flex-direction:column;gap:14px;padding:22px 14px;min-height:0;border-right:1px solid var(--line)}
+.umlListTitle{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:650;padding:0 6px}
+.umlListTitle span{font-size:12px;background:#edf2fc;color:#526584;padding:4px 8px;border-radius:20px}
+.diagramChoices{overflow:auto;display:flex;flex-direction:column;gap:5px}
+.diagramChoices button,.exampleChoices button{white-space:normal;overflow-wrap:anywhere;justify-content:flex-start;text-align:left;gap:12px;padding:12px;border-radius:10px}
+.diagramChoices [aria-pressed=true],.exampleChoices [aria-pressed=true]{color:#1f51b4;background:#edf3ff}
+.diagramChoices small{margin:4px 0 0;font-weight:450;line-height:1.35}
+.diagramChoices img{width:44px;height:40px;object-fit:contain;flex:none;border:1px solid #dfe6f2;border-radius:6px;background:#fff}
+.diagramView{display:flex;flex-direction:column;min-height:0;min-width:0}
+.umlBar,.chartTools{display:flex;align-items:center;gap:6px}
+.umlBar{padding:14px 22px;border-bottom:1px solid var(--line)}
+.umlBar h2{overflow-wrap:anywhere;margin-right:8px}
+.chartTools{margin-left:auto}
+#umlPage .diagramView .uml{min-height:0;background-color:#f8faff;background-image:radial-gradient(#dbe2ef .8px,transparent 1px);background-size:18px 18px}
+#umlPage .uml img{box-shadow:0 3px 14px #253d5b14}
+@media(max-width:850px){
+ .umlLibrary{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .umlList{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line)}
+ .diagramChoices{flex-direction:row;grid-column:1/-1}
+ .diagramChoices button{min-width:166px;padding:9px}
+ .umlBar h2{font-size:16px}
+}
+.stepRange:not([hidden]){display:flex;align-items:center;gap:10px}
+.sheet .stepRange label{display:flex;align-items:center;gap:6px;margin:0}
+.sheet .stepRange input{margin:0;width:84px;padding:6px 9px}
+#mathTools .mathTabs{gap:4px;border-bottom:1px solid #dbe3f1;padding-bottom:7px}
+#editorPage #mathTools .mathTabs button{background:transparent;border:0;color:#526581;font:550 13px Inter,sans-serif;min-width:0;padding:7px 10px}
+#editorPage #mathTools .mathTabs button[aria-pressed=true]{background:white;color:#1f54bc;box-shadow:0 1px 5px #1e376422}
+#editorPage #mathTools .mathKeys button{min-width:36px;padding:7px 9px;font:17px Georgia,serif}
+#editorPage #mathTools .mathKeys button:hover{border-color:#6d93df}
+.exampleChoices{position:relative;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:2px 2px 9px;scrollbar-width:thin}
+.exampleChoices button{display:inline-flex;justify-content:center;flex:0 0 auto;min-width:44px;height:40px;padding:0 11px;white-space:nowrap;word-break:normal;overflow-wrap:normal;font-variant-numeric:tabular-nums;font-weight:650;line-height:1;background:white;color:#435778;border:1px solid #d6dfec}
+.exampleChoices button:hover{border-color:#6188ee;background:#edf3ff}
+.exampleChoices button[aria-pressed=true]{color:white;background:#295fde;border-color:#295fde;box-shadow:0 2px 5px #204fb22a}
+.activeExample{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.activeExample h2{margin-right:8px;font-size:20px;overflow-wrap:anywhere}
+.activeExample span{font-size:13px;font-weight:550;background:#e8eef8;color:#425875;padding:5px 10px;border-radius:7px;overflow-wrap:anywhere}
+.frameUpload{display:flex;align-items:center;gap:18px;padding:14px 16px;margin-bottom:20px;border:1px solid #dce5f1;background:#f7f9fd;border-radius:12px;flex-wrap:wrap}
+.frameUpload label{font-size:14px;font-weight:600;flex:1;min-width:180px;margin:0}
+.frameUpload small{margin:3px 0;font-weight:400}
+.frameUpload #photoPreview{width:min(310px,100%);height:154px;object-fit:contain}
+.frameUpload #frameFile{padding:0;border:none}
+.frameUpload [hidden]{display:none}
+#movesGrid.columnSettings{min-width:0}
+.columnSettings .flex{margin-bottom:10px}
+#newFrame,#newInfo{color:#2958bc}
+#frameCard:has(.frameNav):not(:has(.runMap,.runPhoto,.outcome)){padding-block:10px}
+@media(max-width:740px){
+ .exampleChoices button{min-width:42px;height:38px}
+ #editorPage #mathTools .mathTabs button{padding:6px}
+ .stepRange{flex-wrap:wrap}
+ .frameUpload{gap:8px}
+}
+
+/* Diagram colours carry through to the editor of the selected block. */
+#editorPage .blockWorkspace .sheet{--accent:var(--blockInk);--tint:var(--blockTint);padding:12px 24px 20px}
+.blockWorkspace .pageTop{border-top:5px solid var(--block);background:var(--blockTint);min-height:76px;padding:10px 24px}
+.blockWorkspace #editorTitle{color:var(--blockInk);line-height:1.2}
+.blockWorkspace #editorTitle small{display:block;color:var(--blockInk);margin:0 0 3px;font-size:12px;font-weight:550;letter-spacing:0}
+.blockWorkspace #saveEditor{background:var(--blockInk);box-shadow:none}
+.blockWorkspace #saveEditor:hover{filter:brightness(.9)}
+.blockWorkspace #backToView{background:#fff;border:1px solid #dfe5ec}
+.blockWorkspace .blockPicker{color:var(--blockInk)}
+#editorPage .blockWorkspace .columnHeads{top:76px}
+#editorPage .blockWorkspace .scopeChoices label:has(:checked){color:var(--blockInk);box-shadow:0 0 0 1px var(--block)}
+#editorPage .blockWorkspace .scopeBar{padding:3px 0 14px;margin:0 0 18px}
+#editorPage .blockWorkspace .sheetHeading,.blockWorkspace .rowtools h2{color:#202f49;display:flex;align-items:center;font-size:17px;font-weight:660;letter-spacing:-.3px;gap:10px}
+#editorPage .blockWorkspace .sheetHeading{margin:0 0 10px}
+.blockWorkspace .sheetHeading::before,.blockWorkspace .rowtools h2::before{content:"";height:17px;width:4px;border-radius:4px;background:var(--block)}
+.sectionLabel{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sectionLabel #dimCount{margin:0;color:#586b84;font-size:13px;font-weight:500}
+.sectionLabel #count{padding:5px 9px;border-radius:7px;font-size:12px;color:var(--blockInk,#3152a9);background:var(--blockTint,#edf3ff);font-weight:620;white-space:normal}
+#editorPage .blockWorkspace .rowtools{margin:22px 0 12px;border-top:1px solid var(--line);padding-top:18px}
+#editorPage .blockWorkspace .rowtools button,#editorPage .blockWorkspace .formulaToggle{color:var(--blockInk);background:var(--blockTint);border-color:color-mix(in srgb,var(--block) 28%,white)}
+#editorPage .blockWorkspace .rowtools button:hover{border-color:var(--block)}
+#editorPage .blockWorkspace .equation{background:var(--blockTint);border-color:color-mix(in srgb,var(--block) 18%,white)}
+#editorPage .blockWorkspace .equation label,.blockWorkspace .reference th{color:var(--blockInk)}
+#editorPage .blockWorkspace .sheet :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{outline-color:var(--block);box-shadow:0 0 0 4px color-mix(in srgb,var(--block) 11%,transparent)}
+#editorPage .blockWorkspace .variable{color:#21478a}
+#editorPage .blockWorkspace .sheet>details{background:#f7f9fc;border:1px solid #e6ebf2;margin-top:12px;padding:14px 16px}
+#editorPage .blockWorkspace .sheet>details summary{color:#2c405b;font-size:14px;font-weight:600}
+@media(max-width:740px){
+ #editorPage .blockWorkspace .sheet{padding:10px 12px}
+ .blockWorkspace .pageTop{padding:9px 12px}
+ #editorPage .blockWorkspace .rowtools{gap:7px;flex-wrap:wrap}
+}
+
+/* Syntax highlighting is decorative. Preserve native keyboard editing and selection. */
+.codeField{position:relative;display:block;min-width:0;margin-top:5px}
+#sourcesTable .codeField{margin:0}
+#editorPage .codeField textarea,#editorPage .codeField .codeMirror{
+  display:block;margin:0;box-sizing:border-box;width:100%;padding:8px;
+  font:500 13px/1.55 ui-monospace,"DejaVu Sans Mono",monospace;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:0;
+  tab-size:4;scrollbar-width:none;border-width:1px
+}
+#editorPage .codeField .codeMirror{position:absolute;inset:0;height:100%;color:#52617a;border:1px solid transparent;pointer-events:none;overflow:hidden}
+#editorPage .codeField.highlight textarea{color:transparent;caret-color:#172c48;-webkit-text-fill-color:transparent}
+#editorPage .codeField textarea::selection{background:#c9dfff}
+.code-keyword{color:#8f2f97}
+.code-type{color:#007163}
+.code-function{color:#7044bc}
+.code-identifier{color:#1c5199}
+.code-path{color:#91541a}
+.code-number{color:#ab4620}
+.code-comment{color:#627389}
+.code-string{color:#28703c}
+@media(forced-colors:active){
+ #editorPage .codeField.highlight textarea{color:CanvasText;-webkit-text-fill-color:CanvasText}
+ #editorPage .codeField .codeMirror{display:none}
+}
+
+@media(min-width:880px){
+  #editorPage .sheet .variableTable.compactFields{
+    --cols:minmax(65px,.65fr) 1.45fr 2.6fr 68px 1.45fr 76px;
+  }
+}
+.savedRule summary{cursor:pointer;color:var(--blockInk,#314366);font-weight:650;padding:10px 12px;background:var(--blockTint,#eef3fa);border-radius:8px}
+.savedRule .equation{padding:12px}
+.rewardSheet #formula,.rewardSheet textarea.formula{font-family:ui-monospace,monospace;line-height:1.45}
+

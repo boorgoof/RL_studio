@@ -1,0 +1,4 @@
+[
+  {"name":"Ambiente","type":"classe","attributes":["stato"],"methods":["reset()"]},
+  {"name":"Lago","type":"classe","attributes":["casella"],"methods":["step(azione)"],"parent":"Ambiente","relation":"estende"}
+]

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RL Studio</title>
+  <link rel="stylesheet" href="src/styles/base.css" />
+  <link rel="stylesheet" href="src/styles/workspace.css" />
+  <link rel="stylesheet" href="src/styles/editors.css" />
+  <link rel="stylesheet" href="src/styles/episodes.css" />
+  <body class="home">
+    <header>
+      <button id="menu" title="Toggle sidebar"></button>
+      <strong class="brand"
+        ><svg width="32" height="34" viewBox="0 0 32 34">
+          <path fill="#2851dc" d="M1 22l15-8 15 8-15 9z" />
+          <path
+            stroke="white"
+            stroke-width="1.6"
+            fill="#4879ff"
+            d="M0 16l16-9 16 9-16 9z"
+          />
+          <path
+            stroke="white"
+            stroke-width="1.6"
+            fill="#315efb"
+            d="M0 10l16-9 16 9-16 9z"
+          /></svg
+        >RL Studio</strong
+      >
+      <i></i><button id="projects"></button
+      ><div id="envControl"><button id="env" onclick="renameEnvironment()" title="Rename environment"></button>
+      <button id="switchEnv" aria-label="Switch environment" title="Switch environment" popovertarget="envList"></button>
+      <div id="envList" popover></div></div>
+      <nav id="route"></nav>
+      <span id="status"></span> <button id="export" class="outline"></button
+      ><button id="add" class="primary"></button>
+    </header>
+    <section id="library"></section>
+    <section id="studio">
+      <section id="episodeLegend" aria-label="Episode legend" hidden></section>
+      <section id="examplePage" aria-label="Example run"></section>
+      <section id="umlPage"></section>
+      <div id="paper"></div>
+      <nav id="inspector" aria-label="Diagram editor" hidden></nav>
+      <div class="bar" id="scale"></div>
+      <div id="sources"></div>
+      <div id="hint"></div>
+    </section>
+    <aside id="side"></aside>
+    <main id="canvas">
+      <div id="world">
+        <svg id="edges"></svg>
+        <div id="nodes"></div>
+      </div>
+      <div class="bar" id="tools"></div>
+      <div class="bar" id="zoom"></div>
+      <svg id="map" viewBox="0 0 158 100" aria-label="Minimap"></svg>
+    </main>
+    <dialog id="editorPage" aria-labelledby="editorTitle" hidden></dialog>
+    <dialog id="dialog"></dialog>
+    <div id="toast" hidden></div>
+    <input hidden id="file" type="file" accept=".json" />
+    <script src="assets/icons.js"></script>
+    <script src="src/core/project.js"></script>
+    <script src="src/samples/go2-project.js"></script>
+    <script src="src/core/app.js"></script>
+    <script src="src/core/environments.js"></script>
+    <script src="src/editor/notation.js"></script>
+    <script src="src/editor/code-fields.js"></script>
+    <script src="src/samples/go2-migration.js"></script>
+    <script src="src/uml/editor.js"></script>
+    <script src="src/editor/sources.js"></script>
+    <script src="src/uml/render.js"></script>
+    <script src="src/samples/frozen-project.js"></script>
+    <script src="src/samples/legacy-lake.js"></script>
+    <script src="src/samples/setup.js"></script>
+    <script src="src/episodes/learning.js"></script>
+    <script src="src/episodes/quantities.js"></script>
+    <script src="src/core/validation.js"></script>
+    <script src="src/editor/forms.js"></script>
+    <script src="src/episodes/settings.js"></script>
+    <script src="src/diagram/layout.js"></script>
+    <script src="src/episodes/frames.js"></script>
+    <script src="src/episodes/diagram.js"></script>
+    <script src="src/episodes/timeline.js"></script>
+    <script src="src/episodes/frame-editor.js"></script>
+    <script src="src/episodes/import.js"></script>
+    <script src="src/uml/import.js"></script>
+    <script src="src/core/workspace.js"></script>
+    <script src="src/diagram/steps.js"></script>
+    <script src="src/editor/blocks.js"></script>
+    <script src="src/diagram/svg.js"></script>
+    <script src="src/diagram/episode.js"></script>
+    <script src="src/diagram/panels.js"></script>
+    <script src="src/diagram/transition.js"></script>
+    <script src="src/diagram/viewport.js"></script>
+    <script src="src/diagram/export.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
