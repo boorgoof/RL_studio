@@ -388,15 +388,7 @@ function upgradeVariableSources(e){
 function installSamples() {
   db.projects.forEach(upgradeGo2Project);
   for(const p of db.projects)for(const env of p.environments||[])upgradeVariableSources(env.episode);
-  for(const p of db.projects){
-    if(!p.go2Revision)continue;
-    const episode=p.environments?.find(env=>env.name==="Go2GetupCfg")?.episode;
-    if(!episode || episode.benchmarkAdded || episode.steps!==300)continue;
-    const benchmark=structuredClone(go2Project.environments[0].episode.run);
-    if(!episode.run)episode.run=benchmark;
-    else (episode.otherRuns??=[]).push(benchmark);
-    episode.benchmarkAdded=true;
-  }
+  for(const project of db.projects)installGo2Variants(project);
   if(db.frozenPythonAdded)return;
   if(!db.projects.some(p=>p.environments?.some(env=>env.episode?.fields.transition.id==="frozenPython")))
     db.projects.push(structuredClone(frozenPythonProject));

@@ -16,6 +16,7 @@ const formulaSnippets=[
 const mainSignals=["obs","action","reward","state"];
 function recordedStep(run,t){return t?t+(run.firstStep||1)-1:0}
 function timelineTable(run,states,moves,columns){
+  const hasValue=value=>String(value??"").trim()!=="";
   function quantity(name,formula,value){
     const label=name?`<b>${esc(name)}</b>`:"";
     const expression=formula?`<em>${esc(formula)}</em>`:"";
@@ -27,7 +28,7 @@ function timelineTable(run,states,moves,columns){
     const [action,,reward,...measurements]=moves[t-1]||[];
     const cells={obs:[],action:[],reward:[],state:[],other:new Map()};
     function add(group,name,value,formula="",key){
-      if(!value&&!formula)return;
+      if(!hasValue(value))return;
       if(group==="other"){
         if(!extraColumns.has(key))extraColumns.set(key,name||"Quantity");
         cells.other.set(key,quantity("",formula,value));
@@ -56,7 +57,10 @@ function timelineTable(run,states,moves,columns){
     return {cells,measurements,math:frame.signalFormulas,work:learningRows(run,t)};
   });
   const hasWork=rows.some(row=>row.work.length);
-  const used=new Set(columns);
+  const signals=mainSignals.filter(k=>rows.some(row=>row.cells[k].length));
+  // Keep the original indices for stored values, formulas and column edits.
+  const visible=columns.map((_,i)=>i).filter(i=>rows.some(row=>hasValue(row.measurements[i])));
+  const used=new Set(visible.map(i=>columns[i]));
   const headers=Array.from(extraColumns.values(),name=>{
     let label=name,n=2;
     while(used.has(label))label=name+" ("+(n++)+")";
@@ -64,14 +68,20 @@ function timelineTable(run,states,moves,columns){
     return `<th scope="col">${esc(label)}</th>`;
   }).join("");
   const edit=t=>`<button class="editCalculation" title="Edit ${t?"step "+recordedStep(run,t):"reset"}">${icon("Pencil")}</button>`;
-  return `<div class="historyScroll" tabindex="0" role="region" aria-label="Episode timeline"><table><thead><tr><th>Step</th>${mainSignals.map(k=>`<th>${runGroups[k]}</th>`).join("")}
-    ${columns.map(c=>`<th>${esc(c)}</th>`).join("")}${hasWork?"<th>Calculation</th>":""}${headers}</tr></thead>
+  return `<div class="historyScroll" tabindex="0" role="region" aria-label="Episode timeline"><table><thead><tr><th>Step</th>${signals.map(k=>`<th class="${k}">${runGroups[k]}</th>`).join("")}
+    ${visible.map(i=>`<th>${esc(columns[i])} <button class="editColumn" data-column="${i}" title="Edit column" aria-label="Edit column ${esc(columns[i])}">${icon("Pencil")}</button></th>`).join("")}${hasWork?"<th>Calculation</th>":""}${headers}</tr></thead>
     <tbody>${rows.map(({cells,measurements,math,work},t)=>`<tr data-frame="${t}">
       <td><div class="stepButtons"><button aria-label="Inspect ${t?"step "+recordedStep(run,t):"reset"}">${recordedStep(run,t)||"Reset"}</button>${edit(t)}</div></td>
-      ${mainSignals.map(k=>`<td>${cells[k].join("")||"—"}</td>`).join("")}
-      ${columns.map((_,j)=>`<td>${quantity("",math?.["measure"+j],measurements[j])}</td>`).join("")}
+      ${signals.map(k=>`<td class="${k}">${cells[k].join("")||"—"}</td>`).join("")}
+      ${visible.map(j=>`<td>${hasValue(measurements[j])?quantity("",math?.["measure"+j],measurements[j]):"—"}</td>`).join("")}
       ${hasWork?`<td>${work.length?`<details class="learnSummary"><summary>${esc(work.at(-1)[0])} = ${esc(work.at(-1)[2])}</summary>${work.map(([name,expr,value])=>`<div><b>${esc(name)}</b> ${esc(expr)} = ${esc(value)}</div>`).join("")}</details>`:"—"}</td>`:""}
       ${Array.from(extraColumns.keys(),key=>`<td>${cells.other.get(key)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function quantityInputs(formula,value,formulaAttrs="",valueAttrs=""){
+  return `<div class="quantityInputs">
+    <label>Formula (optional)<textarea rows="1" class="calcFormula" ${formulaAttrs}>${esc(formula)}</textarea></label>
+    <label>Value<textarea rows="1" class="quantityValue" ${valueAttrs}>${esc(value)}</textarea></label>
+  </div>`;
 }
 function quantityRow([name,formula,value],field,index){
   const variable=field?`<div class="quantityName"><strong>${esc(name)}</strong>
@@ -79,10 +89,8 @@ function quantityRow([name,formula,value],field,index){
     ${field.desc?`<p>${esc(field.desc)}</p>`:""}</div>`:
     `<textarea rows="1" class="quantityKey" aria-label="Variable or state" placeholder="Variable or state">${esc(name)}</textarea>`;
   return `<div class="quantityRow">${variable}
-    <textarea rows="1" class="quantityValue" ${field?'id="actual'+index+'"':""} aria-label="Value for ${esc(name||"variable")}" placeholder="Value">${esc(value)}</textarea>
-    <button type="button" class="toggleMath" aria-expanded="${!!formula}" title="Optional formula">ƒx</button>
+    ${quantityInputs(formula,value,field?'id="actualFormula'+index+'"':"",field?'id="actual'+index+'"':"")}
     ${field?"":'<button type="button" class="removeQuantity danger" title="Remove quantity">'+icon("Trash2")+'</button>'}
-    <div class="formulaEntry" ${formula?"":"hidden"}><textarea rows="1" aria-label="Optional formula" ${field?'id="actualFormula'+index+'"':""} class="calcFormula" placeholder="Optional formula">${esc(formula)}</textarea></div>
   </div>`;
 }
 // A primary value occupies its own variable row, never a second generic input.
@@ -106,9 +114,8 @@ function quantityEditor(frame,fields,t,values,columns){
       <label for="${key==="obs"?"setobs":"stepValue"+index}">${variable?`<span class="quantityName"><strong>${esc(variable.name)}</strong>
         ${variable.symbol?`<i>${esc(variable.symbol)}</i>`:""}${variable.dim?`<small>Dim. ${esc(variable.dim)}</small>`:""}
         ${variable.desc?`<p>${esc(variable.desc)}</p>`:""}</span>`:esc(label)}</label>
-      <textarea class="quantityValue" id="${key==="obs"?"setobs":"stepValue"+index}" rows="1" placeholder="Value" ${key==="action"?"required":""}>${esc(value)}</textarea>
-      <button type="button" class="toggleMath" aria-expanded="${!!formula}" title="Optional formula">ƒx</button>
-      <div class="formulaEntry" ${formula?"":"hidden"}><textarea data-signal="${key}" aria-label="Formula for ${esc(label)}" rows="1" class="calcFormula" placeholder="Optional formula">${esc(formula)}</textarea></div>
+      ${quantityInputs(formula,value,`data-signal="${key}"`,
+        `id="${key==="obs"?"setobs":"stepValue"+index}" ${key==="action"?"required":""}`)}
     </div>`;
   }
   const inputs={
@@ -134,19 +141,27 @@ function quantityEditor(frame,fields,t,values,columns){
   }).join("");
   const extra=frameGroups(recordedStep(ep().run,t)).filter(group=>!mainSignals.includes(group)).map(group=>{
     const rows=variables(group);
-    const block=recordedBlock(group,recordedStep(ep().run,t));
-    const guide=group==="reward"?block.formula:(!rows&&!bindings[group]?block.desc:"");
     return rows?`<h4>${runGroups[group]}</h4>${rows}`:"";
   }).join("");
   const savedExtra=fields.some(v=>!mainSignals.includes(v.group)&&(frame.values?.[v.id]||frame.formulas?.[v.id]));
+  const run=ep().run;
+  const previous=new Set([run.reset,...(run.frames||[])].flatMap(f=>(f?.calculations||[]).map(row=>row[0])).filter(Boolean));
+  for(const [name] of frame.calculations||[])previous.delete(name);
   return `<section id="quantities">
     <div class="signalGrid">${main}</div>
-    <details class="otherSignals" ${savedExtra||frame.calculations?.length||t&&columns.length?"open":""}>
-      <summary>Other info (optional)</summary>
-      ${t?columns.map((name,j)=>input("measure"+j,name,j+3)).join(""):""}${extra}
+    ${extra?`<details class="otherSignals" ${savedExtra?"open":""}>
+      <summary>Other info (optional)</summary>${extra}</details>`:""}
+    ${learningGuide(run,t)}
+    <section class="extraMeasures">
+      <div class="runHeading"><h4>Extra quantities</h4>
+        <button class="outline" type="button" id="addCalculation">+ Add quantity</button>
+      </div>
+      <p>Each quantity with a value appears in the timeline. Use the same name across steps to share a column.</p>
+      ${t?columns.map((name,j)=>input("measure"+j,name,j+3)).join(""):""}
       <div id="extraQuantities">${(frame.calculations||[]).map(row=>quantityRow(row)).join("")}</div>
-      <button class="outline" type="button" id="addCalculation">+ Add quantity</button>
-    </details></section>`;
+      ${previous.size?`<div class="reuseQuantities">Reuse from another step
+        ${Array.from(previous,name=>`<button type="button" class="outline" data-reuse="${esc(name)}">+ ${esc(name)}</button>`).join("")}</div>`:""}
+    </section></section>`;
 }
 function readQuantities(){
   return $$("#extraQuantities .quantityRow").map(row=>[".quantityKey",".calcFormula",".quantityValue"].map(selector=>row.querySelector(selector).value.trim())).filter(row=>row.some(Boolean));
@@ -253,16 +268,15 @@ function bindCalculations(){
     const button=e.target.closest("button");
     if(!button)return;
     const row=button.closest(".quantityRow");
-    if(button.id==="addCalculation"){
+    if(button.hasAttribute("data-reuse")){
+      const name=button.dataset.reuse;
+      const existing=$$("#extraQuantities .quantityKey").find(el=>el.value.trim()===name);
+      if(!existing)$("#extraQuantities").insertAdjacentHTML("beforeend",quantityRow([name,"",""]));
+      const target=existing?.closest(".quantityRow")||$("#extraQuantities .quantityRow:last-child");
+      target.querySelector(".quantityValue").focus();
+    }else if(button.id==="addCalculation"){
       $("#extraQuantities").insertAdjacentHTML("beforeend",quantityRow(["","",""]));
       $("#extraQuantities .quantityRow:last-child .quantityKey").focus();
     }else if(button.matches(".removeQuantity"))row.remove();
-    else if(button.matches(".toggleMath")){
-      const box=row.querySelector(".formulaEntry");
-      box.hidden=!box.hidden;
-      button.setAttribute("aria-expanded",String(!box.hidden));
-      if(!box.hidden)box.querySelector("textarea").focus();
-      else row.querySelector("#mathTools")?.remove();
-    }
   };
 }

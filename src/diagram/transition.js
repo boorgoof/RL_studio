@@ -244,13 +244,13 @@ function detail(i) {
         [rightX - gap / 2, stateY],
         [tx + right.dx, stateY],
       ],
-      i ? blue : "#ed8d19",
+      blue,
     ) +
     stateCaption("after",
       rightX - gap / 2,
       Math.min(middleY, stateY),
       (i ? "Updated state  s" : "Initial state  s") + a,
-      i ? blue : "#985000",
+      blue,
     ) +
     right.draw(tx, cy - right.h / 2);
   if (i)
@@ -326,6 +326,8 @@ function detail(i) {
       ],
       green,
     ) +
+    caption("policyInput",(ox+c-port)/2,ey-14,green);
+  if(settings.feedbackMode!=="inference")html+=
     arrow("feedback",
       [
         [rx, oy + outputH + (i ? 12 : 0)],
@@ -335,7 +337,6 @@ function detail(i) {
       ],
       red,
     ) +
-    caption("policyInput",(ox+c-port)/2,ey-14,green)+
     caption("feedback",(rx+c+port)/2,ey-14,red);
   if (next) {
     html +=

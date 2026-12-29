@@ -116,7 +116,8 @@ function renderEnvironments() {
   $("#switchEnv").innerHTML = icon("ChevronDown");
   const menu = $("#envList");
   menu.innerHTML = '<h4>Switch environment</h4>' + list.map(e =>
-    btn(e === active ? "Check" : "Box", e.name, "useEnvironment('" + e.id + "')", true, "list" + (e===active?" active":""))
+    `<button class="list${e===active?" active":""}" onclick="useEnvironment('${e.id}')">${icon(e===active?"Check":"Box")}
+      <span>${esc(e.name)}${e.episode.display?.summary?`<small>${esc(e.episode.display.summary)}</small>`:""}</span></button>`
   ).join("") + "<hr>" +
     btn("Plus","New environment","environmentForm('new')",true,"list") +
     btn("Copy","Duplicate environment","environmentForm('copy')",true,"list") +

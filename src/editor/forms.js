@@ -24,6 +24,10 @@ function displayEditor(notes=false) {
     <label>Observations and actions<select id="setkind"><option value="vector">Batched vectors</option><option value="integer" ${d.kind==="integer"?"selected":""}>Discrete integers</option></select></label>
     ${setting("batch","Dimension key (e.g. B = parallel environments)",d.batch ?? (d.kind==="integer"?"":"B = parallel environments"), false,90)}
     ${setting("policy","Decision method (e.g. Q-table)",d.policy,false,45)}
+    <label>Policy feedback<select id="setfeedbackMode">
+      <option value="training">Training — show reward feedback</option>
+      <option value="inference" ${d.feedbackMode==="inference"?"selected":""}>Inference — observations only</option>
+    </select></label>
 `) + "</div>" + actions(),
     () => {
       snapshot();

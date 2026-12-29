@@ -5,11 +5,11 @@
 ## Creare un progetto senza scrivere codice
 
 1. In **My projects → New project** scegli **Blank project** oppure una copia indipendente di qualsiasi progetto salvato. Imposta il limite di step per l’ambiente attivo. Il reset è escluso.
-2. Apri **Reset** o **Step** e scegli **Add input**. Inserisci il nome, la descrizione e i dati da mostrare sulla freccia. Scegli **Inside the environment** per un parametro interno o **Outside the environment** per un ingresso esterno. Il collegamento è automatico.
+2. Apri **Reset** o **Step** e scegli **Edit diagram → Add input**. Inserisci il nome, la descrizione e i dati da mostrare sulla freccia. Scegli **Inside the environment** per un parametro interno o **Outside the environment** per un ingresso esterno. Il collegamento è automatico.
 3. Il pannello laterale si apre con **Edit diagram**. Trascina un ingresso nella lista per riordinarlo o spostarlo tra interno ed esterno. Selezionalo per mostrarlo, nasconderlo, modificarne l’aspetto o scegliere **Edit content**. Clicca sulla linea, sulla punta o sul testo di una freccia per cambiarne l’etichetta. In Step la modifica vale per tutti i passi dello stesso ambiente. Reset ha etichette separate. Puoi svuotare il campo e riaprirlo dalla linea. **Use automatic label** ripristina le etichette calcolate. In Episode le frecce sottili modificano i collegamenti corrispondenti nel dettaglio, quelle blu grandi aprono Reset o Step. Reset e Step hanno disposizioni separate. Gli step condividono la stessa disposizione. Lo schema usa colonne e collegamenti automatici.
 4. In **Reset** e **Step** usa **Edit diagram → Observation and action format** per configurare il formato di azioni e osservazioni. Apri **Edit content** per trovare **Delete input**. In **Episode** usa **Notes** accanto alla legenda per scrivere, leggere e modificare le note.
 5. Nei blocchi standard inserisci i dati nella tabella delle variabili. I campi seguono l’ordine del diagramma. Ogni blocco presenta prima lo scopo, poi le regole e i riferimenti al codice. **+ Add purpose** permette di aggiungere uno scopo quando manca. Per i dati di una singola esecuzione usa **Example**.
-6. Da **Episode → Add example** registra un episodio. In **Example** usa **New example** per aggiungerne altri allo stesso ambiente. Titolo e algoritmo sono facoltativi. Dopo la creazione si apre Reset. Usa **Add step** per compilare le variabili dello schema con lo stesso editor della matita. Puoi salvare un esempio con il solo Reset. Ogni esempio ha una durata indipendente dal limite dello schema. Seleziona Reset per i valori iniziali o una riga per i dati successivi all’azione. La matita di ogni riga apre foto, osservazioni, valori e note. **Example settings** gestisce titolo, algoritmo, motivo della fine e colonne extra. I pulsanti numerati in alto cambiano la registrazione attiva. Le nuove registrazioni vengono aggiunte in fondo. Titolo, algoritmo e durata compaiono sotto il selettore.
+6. Da **Episode → New example** registra un episodio. In **Example** usa **New example** per aggiungerne altri allo stesso ambiente. Titolo e algoritmo sono facoltativi. Dopo la creazione si apre Reset. Usa **Add step** per compilare le variabili dello schema con lo stesso editor della matita. Puoi salvare un esempio con il solo Reset. Ogni esempio ha una durata indipendente dal limite dello schema. Seleziona Reset per i valori iniziali o una riga per i dati successivi all’azione. La matita di ogni riga apre foto, osservazioni, valori e note. La matita accanto al titolo apre **Edit example** per cambiare titolo, algoritmo e motivo della fine. Qui trovi anche **Delete example**. I pulsanti numerati in alto cambiano la registrazione attiva. Le nuove registrazioni vengono aggiunte in fondo. Titolo, algoritmo e durata compaiono sotto il selettore.
 7. I progetti vengono salvati in questo browser. Usa **Export → JSON** per conservare o trasferire un progetto e **Import** per riaprirlo. Un JSON contiene dati e disposizione. L’editor non esegue codice importato.
 
 ## Più ambienti nello stesso progetto
@@ -49,6 +49,17 @@ Il menu del progetto permette di aprire anche gli **schemi liberi separati** del
 
 ## Esempio
 
+Nel progetto **Go2 Fall Recovery**, apri il menu accanto al nome dell’ambiente. Ogni configurazione è una copia modificabile e indipendente. In **Episode → Notes** trovi lo scopo del task e i riferimenti al codice.
+
+| Ambiente | Reset | Durante lo step |
+| --- | --- | --- |
+| Go2GetupCfg | Posa a terra o caduta casuale | Training PPO. Priv e Sym differiscono per gli input del critico. |
+| Go2GetupDRCfg | Aggiunge attrito, massa, coppia e ritardo casuali | I giunti ricevono un comando ritardato di 0–3 passi. |
+| Go2GetupDRGentleCfg | Come DR | Pesi delle penalità di velocità e impatto moltiplicati per 10. |
+| Go2GetupEvalCfg | Il valutatore scrive le pose dopo il reset | 300 passi a pesi fissi. La reward viene calcolata e scartata. |
+
+La [registrazione dei task](https://github.com/boorgoof/go2_fall_recovery/blob/9fae27a/getup/__init__.py) associa una configurazione a ogni task prima di creare l’ambiente. Stand e Settle servono alla preparazione dei dati. Play è una modalità di esecuzione. In **Edit diagram → Observation and action format → Policy feedback** puoi scegliere se il diagramma mostra il feedback di training. Questa opzione modifica la rappresentazione, senza avviare Isaac Lab.
+
 Lo schema di Go2 riassume la configurazione di training `Getup-Go2-Priv` con `Go2GetupCfg` della [revisione 9fae27a](https://github.com/boorgoof/go2_fall_recovery/tree/9fae27a). Si basa su `getup/env_cfg.py`, `getup/mdp.py`, `getup/agent_cfg.py` e `configs/task.yaml`. La tabella Stato descrive 37 componenti fisiche, con un quaternione Q per la base e q per le posizioni dei giunti. Le 42 componenti di Observation sono quelle osservate dall’attore. Il critic privilegiato riceve altri segnali. Le formule sono annotazioni modificabili e non eseguono calcoli o simulazioni.
 
 ## Dal diagramma al codice
@@ -80,7 +91,7 @@ La scheda Policy precede Action e mostra la decisione relativa all’osservazion
 
 ## FrozenLake 4×4
 
-Apri **FrozenLake 4×4 — Python Q-learning** in My projects. La [cartella autonoma](../FrozenLake/README.md) contiene il codice Python e le istruzioni. Nei blocchi operativi la sezione **Function** indica metodo, file sorgente e risultati. In **Example** seleziona una riga della timeline. Con la matita scegli **Environment view** per quel solo passaggio. **None** rimuove la vista, **Image** carica una foto e **Grid** mostra una griglia modificabile. Per le griglie generiche separa le celle con spazi e le righe con un invio. Puoi usare numeri o etichette. **Edit grid** apre direttamente la modifica. La casella evidenziata dipende da State. La simulazione di riferimento usa ghiaccio senza slittamento, 20 mosse al massimo e 6 mosse nel percorso ottimo e 5.000 episodi di Q-learning con α = 0,5, γ = 0,9 ed ε = 0,3. L’agente conserva la tabella Q tra episodi e durante la valutazione sceglie sempre un massimo. I dati modificabili documentano l’esempio. Il calcolo di riferimento resta fisso. La vista Episode mantiene lo schema generale anche quando è presente un esempio. Per recuperare il progetto eliminato importa [FrozenLake.json](../FrozenLake/FrozenLake.json).
+Apri **FrozenLake 4×4 — Python Q-learning** in My projects. Nei blocchi operativi la sezione **Function** indica metodo, file sorgente e risultati. In **Example** seleziona una riga della timeline. Con la matita scegli **Environment view** per quel solo passaggio. **None** rimuove la vista, **Image** carica una foto e **Grid** mostra una griglia modificabile. Per le griglie generiche separa le celle con spazi e le righe con un invio. Puoi usare numeri o etichette. **Edit grid** apre direttamente la modifica. La casella evidenziata dipende da State. La simulazione di riferimento usa ghiaccio senza slittamento, 20 mosse al massimo e 6 mosse nel percorso ottimo e 5.000 episodi di Q-learning con α = 0,5, γ = 0,9 ed ε = 0,3. L’agente conserva la tabella Q tra episodi e durante la valutazione sceglie sempre un massimo. I dati modificabili documentano l’esempio. Il calcolo di riferimento resta fisso. La vista Episode mantiene lo schema generale anche quando è presente un esempio.
 
 In **Episode timeline** ogni voce di **Other info** ha una colonna dedicata. Scorri orizzontalmente per consultarle mantenendo visibile lo step. Nel diagramma sottostante puoi confrontare fino a cinque passaggi affiancati. Le frecce e il selettore cambiano il passaggio attivo. **Show values** alterna valori registrati e simboli. Le frecce si adattano alle variabili. Il ramo verde mostra le osservazioni, quello rosso reward, T, tr e informazioni aggiuntive. Seleziona un valore per evidenziare la riga dello step senza spostare la pagina. La matita modifica solo i dati dell’esempio. T e tr indicano terminazione e troncatura (1 vero, 0 falso). Il trattino indica un dato assente.
 
@@ -88,23 +99,23 @@ In **Episode timeline** ogni voce di **Other info** ha una colonna dedicata. Sco
 
 La tabella legge nomi, simboli, descrizioni e dimensioni dal blocco corrispondente dello schema, inclusi i blocchi personalizzati. I valori registrati sono collegati per categoria, nome della variabile e ordine degli eventuali omonimi. Se rinomini una variabile dopo la registrazione, ripristina il nome precedente per rivedere il valore. La somma delle ricompense non è scontata. Un trattino indica che manca almeno una ricompensa numerica.
 
-In **Add example** o **New example** apri **Generate with AI or import CSV / JSON**. Scarica il modello CSV del tuo ambiente. La prima riga dati è il Reset, con lo stato iniziale e senza azione o reward. Nelle righe successive specifica action. Sono facoltativi state (lo stato dopo l’azione), reward, observation, note e le colonne delle variabili come obs.cell e action.direction. Per aggiungere misure per azione usa **Example settings → Add column** oppure importa colonne come **measure.Velocità (m/s)** e **measure.Errore (rad)**, vuote al Reset. Nel CSV racchiudi i vettori che contengono virgole tra virgolette. Il JSON accetta una lista di oggetti con gli stessi nomi di colonna e può includere vettori. Sono supportati fino a 500 step più il Reset.
+Scegli **Import** accanto a **New example**. Con **Download CSV template** scarichi il modello del tuo ambiente. Seleziona un file CSV o JSON e conferma con **Import**. La prima riga dati è il Reset, con lo stato iniziale e senza azione o reward. Nelle righe successive specifica action. Sono facoltativi state (lo stato dopo l’azione), reward, observation, note e le colonne delle variabili come obs.cell e action.direction. Per aggiungere misure per azione usa **Extra quantities → Add quantity** oppure importa colonne come **measure.Velocità (m/s)** e **measure.Errore (rad)**, vuote al Reset. Nel CSV racchiudi i vettori che contengono virgole tra virgolette. Il JSON accetta una lista di oggetti con gli stessi nomi di colonna e può includere vettori. Sono supportati fino a 500 step più il Reset.
 
 Prova [FrozenLake-fall.csv](../examples/FrozenLake-fall.csv) in FrozenLake. Gli esempi integrati mostrano valutazione, primo traguardo, prima buca e prima troncatura. Usa **Export** per conservare tutto il progetto, comprese le foto. Lo spazio locale dipende dal browser.
 
 ### Quantità nella timeline
 
-Ogni riga contiene **Observation**, **Action**, **Reward** e **State**. Osservazione e stato descrivono il risultato dell’azione della stessa riga. Al Reset inserisci solo i valori iniziali. Nei passi successivi è obbligatoria solo l’azione.
+La timeline mostra le colonne con almeno un valore, compreso zero. Le formule senza valore restano disponibili nell’editor. Osservazione e stato descrivono il risultato dell’azione della stessa riga.
 
-Usa **Example settings → Add column** per registrare una misura lungo tutto l’episodio. Per una quantità che riguarda solo un passo apri la matita della riga e scegli **Other info → Add quantity**. Puoi registrare più variabili nello stesso passo.
+Apri **Add step** o la matita di una riga. Dopo il calcolo dell’algoritmo trovi **Extra quantities → Add quantity**. Inserisci il nome, la formula facoltativa e il valore. Dopo il salvataggio, riusa lo stesso nome negli altri step per compilare la stessa colonna. La matita nelle intestazioni delle misure importate permette di rinominarle o eliminarle.
 
-Il pulsante **ƒx** apre una formula facoltativa per la singola quantità. I pulsanti matematici inseriscono testo modificabile. Il risultato si inserisce a mano. Nascondere una formula la conserva, per eliminarla svuota il campo e salva. Le note e le foto sono in **Photo and notes**.
+Per ogni quantità puoi inserire una formula facoltativa sopra il valore. Gli strumenti matematici si aprono quando selezioni un campo. Inserisci il risultato a mano. Per eliminare la formula svuota il campo e salva.
 
 ### Valori, vettori e formule
 
 Apri un blocco di Reset o Step. **Block value** contiene un valore per il blocco intero. Ogni variabile ha un proprio **Value** separato dalla dimensione o dal peso della reward. I valori dello schema e quelli di un esempio sono indipendenti.
 
-In **Example** apri la matita della riga. Clicca un valore per inserire un vettore, una matrice, un tensore o una forma. Premi **ƒx** per scrivere la formula. Nelle formule trovi anche argmax, sommatoria, aggiornamento Q e gradiente. I modelli inseriscono testo modificabile nel punto in cui si trova il cursore. Non eseguono calcoli né verificano le dimensioni.
+In **Example** apri la matita della riga. Clicca un valore per inserire un vettore, una matrice, un tensore o una forma. Scrivi la formula in **Formula (optional)**. Nelle formule trovi anche argmax, sommatoria, aggiornamento Q e gradiente. I modelli inseriscono testo modificabile nel punto in cui si trova il cursore. Non eseguono calcoli né verificano le dimensioni.
 
 Per inserire pedici o apici seleziona il testo e premi **x₂** o **x²**. **Indices** offre singoli caratteri. Le radici, le frazioni e le funzioni avvolgono il testo selezionato. Con **Tab** puoi passare al segnaposto □ successivo. **RL** raccoglie formule come argmax e aggiornamento Q.
 
@@ -119,7 +130,7 @@ Le immagini e le classi di tutti i diagrammi sono incluse nel JSON del progetto.
 
 ### Calcoli guidati negli esempi
 
-In **New example** o **Example settings** scegli l’algoritmo. L’editor di ogni step propone la formula e i parametri. I suggerimenti grigi sono esempi di formato. I valori vengono calcolati solo dai dati inseriti. In **Episode timeline → Calculation** apri il risultato per vedere le sostituzioni numeriche. La freccia blu dello step seleziona la riga della timeline e mostra la vista dell’ambiente.
+In **New example** o **Edit example** scegli l’algoritmo. L’editor di ogni step propone la formula e i parametri. I suggerimenti grigi sono esempi di formato. I valori vengono calcolati solo dai dati inseriti. In **Episode timeline → Calculation** apri il risultato per vedere le sostituzioni numeriche. La freccia blu dello step seleziona la riga della timeline e mostra la vista dell’ambiente.
 
 - Q-learning, SARSA ed Expected SARSA supportano la selezione ε-greedy. Gli indici partono da 0. Con reward 1, α 0.1, γ 0.9, Q iniziale 0.2 e valori successivi [0.2, 0.6], Q-learning produce target 1.54, errore 1.34 e Q aggiornato 0.334.
 - Per TD(0), TD(λ) e i metodi semi-gradient usa i valori, le tracce o i pesi precedenti. I vettori sono liste JSON. TD(λ) usa tracce accumulative.

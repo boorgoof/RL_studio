@@ -81,7 +81,7 @@ function panel(key, i, label, base, paint, input = null) {
   if (!input && ep().overrides[i+":"+key]) fact("Applies to",locationLabel(key,i));
   if (!input && n.name !== slots[key][1] && n.name !== types[n.type][0])fact("Subtitle",n.name);
   fact(labels.purpose,breakLines(n.desc));
-  if(key==="policy")fact("Learning feedback",breakLines(n.feedback||""));
+  if(key==="policy")fact(ep().display.feedbackMode==="inference"?"Inference":"Learning feedback",breakLines(n.feedback||""));
   fact("Saved value",n.blockValue);
   fact(labels.rule,n.formula,"formula");
   fact(labels.meaning,breakLines(n.explanation||""));

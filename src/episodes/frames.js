@@ -12,7 +12,7 @@ function validFrames(frames) {
       (f.grid===undefined || f.grid==="" || validFrameGrid(f.grid)) &&
       (!f.values || (typeof f.values==="object" && Object.values(f.values).every(v=>typeof v==="string")))));
 }
-function commitRun(next,create=false) {
+function commitRun(next,create=false,error=$("#runError")) {
   const e=ep(), previous=e.run, others=e.otherRuns;
   const list=create?[...(others||[])]:others;
   if(create&&previous)list.splice(e.runPosition||0,0,previous);
@@ -20,7 +20,7 @@ function commitRun(next,create=false) {
   e.run=next;e.otherRuns=list;
   try {localStorage.setItem(key,JSON.stringify(db))}
   catch {
-    $("#runError").textContent="Unable to save in this browser. Free storage or use a smaller image.";
+    error.textContent="Unable to save in this browser. Free storage or use a smaller image.";
     return false;
   } finally {e.run=previous;e.otherRuns=others}
   snapshot();
@@ -35,9 +35,6 @@ function stepTable(run) {
   const moves=run.moves||[["","","",""]];
   const columns=moves.some(m=>m[2])?[run.metric||"Measurement"]:[];
   return {columns,moves:moves.map(([a,s,v,r])=>columns.length?[a,s,r,v]:[a,s,r])};
-}
-function measurementNames(){
-  return $$("#movesGrid input").map(input=>input.value.trim());
 }
 // Keep the stored action/state/reward order compatible with older exports.
 function observationSlot(frame,t){

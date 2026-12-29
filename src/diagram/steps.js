@@ -1,5 +1,11 @@
+// Navigation belongs to this session, independently of saved project data.
+const lastStepByEnvironment = new WeakMap();
+
 function stepNavigation(step){
-  const n=ep().steps, currentStep=step>0?step:1;
+  const env = environment();
+  const n = env.episode.steps;
+  const currentStep = Math.min(n, step > 0 ? step : lastStepByEnvironment.get(env) ?? 1);
+  lastStepByEnvironment.set(env, currentStep);
   return `<div class="stepNav">
     ${step>0?`<button title="Previous step" aria-label="Previous step" ${step===1?"disabled":""} onclick="showScene(${step-1})">‹</button>`:""}
     <form class="stepJump ${step>0?"active":""}" onsubmit="event.preventDefault();showScene(this.elements.jump.valueAsNumber)">

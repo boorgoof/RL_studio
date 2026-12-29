@@ -60,7 +60,7 @@ function timeline(count, preview = false, recording = null, exportKey = false) {
       for(const sign of [-1,1]){
         const u=x+sign*50;
         html+=connector(last,sign<0?"observation":"outputs",[[x,251],[x,289],[u,289],[u,316]],blue)+
-          connector(last,sign<0?"policyInput":"feedback",[[u,357],[u,383],[x+sign*20,383]],sign<0?green:red);
+          (sign>0&&ep().display.feedbackMode==="inference"?"":connector(last,sign<0?"policyInput":"feedback",[[u,357],[u,383],[x+sign*20,383]],sign<0?green:red));
       }
       html += hit(
         "jump:"+first,
@@ -112,6 +112,7 @@ function timeline(count, preview = false, recording = null, exportKey = false) {
         ],
         blue,
       );
+      if(sign>0&&ep().display.feedbackMode==="inference")continue;
       html += connector(i,sign<0?"policyInput":"feedback",
         [
           [u, 357],

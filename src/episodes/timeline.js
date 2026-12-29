@@ -12,7 +12,7 @@ function renderRun(selected) {
     <div class="runHeading">
       <h1>Examples</h1>
       <div class="runHistory">
-        ${btn("Plus","New example","runEditor(true)",true,"outline")}
+        ${exampleActions()}
         ${btn("Undo2","Undo","rewind(undoStack,redoStack)")}${btn("Redo2","Redo","rewind(redoStack,undoStack)")}
       </div>
     </div>
@@ -20,14 +20,17 @@ function renderRun(selected) {
       const label="Example "+(i+1)+(run.title?" — "+run.title:"");
       return `<button data-run="${i}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${run===r}">${String(i+1).padStart(2,"0")}</button>`;
     }).join("")}</div>
-    <div class="activeExample"><h2>${esc(r.title||"Example "+(position+1))}</h2>
+    <div class="activeExample"><div class="exampleTitle"><h2>${esc(r.title||"Example "+(position+1))}</h2>
+      ${btn("Pencil","Edit example","editExample()",false,"editExample")}</div>
       ${r.algorithm?`<span>${esc(r.algorithm)}</span>`:""}
       <span>${lastStep} ${lastStep===1?"step":"steps"}</span>
       ${r.end?`<span>${esc(r.end)}</span>`:""}</div>
     ${r.firstStep>1?`<p class="timelineHelp">${esc(r.description)}</p>`:""}
     <div class="runLayout">
       <section class="runCard" id="frameCard"></section>
-      <section class="runCard historyPanel"><div class="runHeading"><h2>Episode timeline</h2><div class="flex timelineTools"><button class="outline" id="newFrame" ${lastStep>=500?"disabled":""}>+ Add step</button></div></div>
+      <section class="runCard historyPanel"><div class="runHeading"><h2>Episode timeline</h2><div class="flex timelineTools">
+        <button class="outline" id="newFrame" ${lastStep>=500?"disabled":""}>+ Add step</button></div></div>
+      <div id="columnEditor"></div>
       <p class="timelineHelp">Observation and state show the outcome of each action. Select a row to update the diagram below. Use the pencil to edit.</p>
       ${timelineTable(r,states,moves,columns)}
       </section>
@@ -52,6 +55,7 @@ function renderRun(selected) {
     ep().run=others.splice(index,1)[0];ep().otherRuns=others;
     ep().runPosition=index;save();renderRun();
   });
+  $$(".editColumn").forEach(button=>button.onclick=()=>editColumn(r,Number(button.dataset.column)));
   $("#newFrame").onclick=()=>editFrame(count+1,()=>renderRun(count+1));
   const rows=$$("#examplePage .historyScroll tbody tr");
 
@@ -89,4 +93,61 @@ function renderRun(selected) {
   });
   const highlight=mountRecordedEpisode(r,moves,states,inspect);
   inspect(selected);
+}
+
+function editColumn(run,index){
+  const {columns,moves}=stepTable(run);
+  const host=$("#columnEditor");
+  host.innerHTML=`<form>
+    <label>Column name<input required maxlength="120" placeholder="e.g. Speed (m/s)" value="${esc(columns[index]||"")}"></label>
+    <button class="primary">Save</button>
+    <button type="button" class="outline" id="cancelColumn">Cancel</button>
+    <button type="button" class="danger" id="deleteColumn">Delete column</button>
+    <span role="alert"></span>
+  </form>`;
+  const form=host.querySelector("form"), input=form.querySelector("input");
+  const error=form.querySelector("[role=alert]");
+  function cancel(){host.replaceChildren()}
+  $("#cancelColumn").onclick=cancel;
+  input.onkeydown=e=>{
+    if(e.key==="Escape"){e.stopPropagation();cancel()}
+  };
+  input.select();
+  function save(next){
+    const step=Number($(".historyScroll .current").dataset.frame);
+    const top=$("#examplePage").scrollTop, left=$(".historyScroll").scrollLeft;
+    if(!commitRun(next,false,error))return;
+    renderRun(step);
+    $("#examplePage").scrollTop=top;
+    const box=$(".historyScroll");
+    box.scrollLeft=left;
+  }
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const name=input.value.trim();
+    if(!name||columns.some((other,i)=>i!==index&&other.trim().toLowerCase()===name.toLowerCase())){
+      error.textContent="Enter a unique column name.";
+      return;
+    }
+    const names=columns.slice();
+    names[index]=name;
+    save({...run,columns:names,moves});
+  };
+  $("#deleteColumn").onclick=()=>{
+    if(!confirm("Delete this column and all its values and formulas?"))return;
+    // Measurement formulas use zero-based column indices in saved episodes.
+    const frames=run.frames?.map(frame=>{
+      if(!frame.signalFormulas)return frame;
+      const formulas={...frame.signalFormulas};
+      delete formulas["measure"+index];
+      for(let i=index+1;i<columns.length;i++){
+        const key="measure"+i;
+        if(Object.hasOwn(formulas,key))formulas["measure"+(i-1)]=formulas[key];
+        delete formulas[key];
+      }
+      return {...frame,signalFormulas:formulas};
+    });
+    save({...run,columns:columns.filter((_,i)=>i!==index),frames,
+      moves:moves.map(row=>row.filter((_,i)=>i!==index+3))});
+  };
 }

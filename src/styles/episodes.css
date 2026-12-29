@@ -16,7 +16,7 @@
 .functionFields label{min-width:0;margin:0}
 @media(max-width:780px){.functionFields{grid-template-columns:1fr}}
 #editorPage .sheet .statePair{display:flex;align-items:center;gap:8px;margin:0;color:var(--blockInk);cursor:pointer;font-size:13px;font-weight:600}
-#editorPage .statePair input{width:16px;height:16px;margin:0;accent-color:var(--block)}
+#editorPage .statePair input{width:16px;height:16px;margin:0;accent-color:#364459}
 #editorPage .sheet .savedText{margin:6px 0;padding:8px 0;border:0}
 #editorPage .sheet .savedText summary{color:var(--blockInk)}
 .frameUpload .visualModes{display:flex;gap:4px;flex-wrap:wrap;border:0;padding:0;margin:0}
@@ -114,7 +114,10 @@
 .historyScroll .quantityLine+.quantityLine{margin-top:7px;padding-top:7px;border-top:1px solid #e6ecf5}
 .runPage .historyScroll tbody tr{height:82px}
 .runPage .historyScroll td{vertical-align:middle}
-.historyScroll thead th:nth-child(5){color:#397925}
+.historyScroll thead th.obs{color:#105039}
+.historyScroll thead th.action{color:#865600}
+.historyScroll thead th.reward{color:#c52a42}
+.historyScroll thead th.state{color:#397925}
 
 body.editing #studio:has(> #episodeLegend:not([hidden])){display:grid;grid-template-rows:auto minmax(0,1fr)}
 #episodeLegend:not([hidden]){grid-row:1;padding:13px clamp(14px,3vw,54px) 12px;background:white;border-bottom:1px solid #dfe6f2}
@@ -153,7 +156,7 @@ body.editing #studio:has(> #episodeLegend:not([hidden])){display:grid;grid-templ
 .historyScroll .quantityLine .equals{color:#72829b}
 .historyScroll .quantityLine span:only-child{grid-column:1/-1}
 .historyScroll .quantityLine:has(em){min-width:174px}
-.historyScroll td:nth-child(3) .quantityLine{min-width:166px}
+.historyScroll td.action .quantityLine{min-width:166px}
 
 #route .stepJump{display:flex;align-items:center;margin:0;border-radius:8px;white-space:nowrap;color:#344663}
 #route .stepJump.active,#route .stepJump:focus-within{background:white;color:#2259dd;box-shadow:0 1px 5px #14244118}
@@ -166,3 +169,11 @@ body.editing #studio:has(> #episodeLegend:not([hidden])){display:grid;grid-templ
  #route .stepNav .stepJump button{font-size:11px;padding-inline:3px}
  #route .stepJump input{font-size:12px}
 }
+
+.showExample #add{display:none}
+.exampleTitle{display:flex;align-items:center;min-width:0;max-width:100%}
+.exampleTitle .editExample,.historyScroll .editColumn{color:#2958bc;padding:6px;vertical-align:middle;flex-shrink:0}
+#columnEditor form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;padding:14px;margin:12px 0;border-radius:10px;background:#f4f7fc}
+#columnEditor label{flex:1 1 200px;max-width:360px;margin:0;font-size:13px;font-weight:600}
+#columnEditor input{margin:5px 0 0;width:100%}
+#columnEditor [role=alert]{color:#ae3243;align-self:center}

@@ -449,11 +449,9 @@ function edit(n,isNew=false,slot=null){
   };
   if(slot){
     const palette={policy:"policy",action:"yellow",obs:"green",state:"state",transition:"blue",simulator:"blue",reward:"red",done:"red",info:"red",resetInfo:"red"};
-    const tone=palette[key]||"grey",[accent,tint]=paints[tone],area=editor.querySelector(".pageWorkspace");
+    const [accent]=paints[palette[key]||"grey"],area=editor.querySelector(".pageWorkspace");
     area.classList.add("blockWorkspace");
     area.style.setProperty("--block",accent);
-    area.style.setProperty("--blockTint",tint);
-    area.style.setProperty("--blockInk",tone==="yellow"?"#865400":tone==="grey"?"#46566d":accent);
     const context=document.createElement("small");
     context.textContent=slot.context;
     $("#editorTitle").prepend(context);

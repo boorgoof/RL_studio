@@ -121,7 +121,7 @@ function recordedDiagram(run,moves,states,active,width){
       const half=rows.length*line/2;
       html+=link([[x,mid+10],[x,split],[u,split],[u,outputY-half-6]],blue)+
         draw(rows,u,outputY,col,l.step)+
-        link([[u,outputY+half+6],[u,bottom],[x+sign*20,bottom]],col);
+        (sign>0&&ep().display.feedbackMode==="inference"?"":link([[u,outputY+half+6],[u,bottom],[x+sign*20,bottom]],col));
     }
     html+=pi(x,bottom,l.step)+(l.i===count&&count
       ?hit("scene:"+l.step,"Last step",textAt(x,bottom+46,"Episode end",black,15,600))

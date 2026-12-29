@@ -15,7 +15,7 @@ function editFrame(t,refresh) {
     '<div id="photoOptions"><img class="runPhoto" id="photoPreview" alt="Environment preview">'+
     '<label>Environment image <small>Optional PNG, JPEG or WebP up to 1 MB</small><input type="file" id="frameFile" accept="image/png,image/jpeg,image/webp"></label>'+
     '<button type="button" class="danger" id="dropPhoto">Remove image</button></div></div>'+
-    quantityEditor(f,fields,t,values,columns)+learningGuide(r,t)+
+    quantityEditor(f,fields,t,values,columns)+
     '<details class="frameExtras" '+(f.note?"open":"")+'><summary>Notes</summary>'+
     setting("note","Notes",f.note,true,4000)+'</details><p id="runError" role="alert"></p></div>'+
     actions(t&&!adding?'<button type="button" class="danger" id="deleteFrame">'+icon("Trash2")+'Delete step</button>':""),()=>{

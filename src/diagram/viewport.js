@@ -40,9 +40,8 @@ function showScene(i, preserve = false) {
     btn("Undo2", "Undo", "rewind(undoStack,redoStack)") +
     btn("Redo2", "Redo", "rewind(redoStack,undoStack)") +
     (i >= 0
-      ? btn("PanelLeft", "Edit diagram", "toggleInspector()", true) +
-        btn("Plus", "Add input", "addInput()", true)
-      : ep().run ? "" : btn("Plus", "Add example", "runEditor()", true)) +
+      ? btn("PanelLeft", "Edit diagram", "toggleInspector()", true)
+      : ep().run ? "" : exampleActions()) +
     "<i></i>" +
     btn("Minus", "Zoom out", "magnify(.8)") +
     '<button id="ratio" onclick="magnify(1/position.k)"></button>' +
@@ -58,9 +57,6 @@ function showScene(i, preserve = false) {
       ? "Click a blue arrow to open Reset or Step\nClick a thin arrow to edit its label"
       : "Click a block, arrow or label to edit\nCtrl + scroll to zoom";
   if (i===-2) {
-    $("#add").innerHTML=icon("Pencil")+"Example settings";
-    $("#add").title="Example settings";
-    $("#add").onclick=exampleSettings;
     $("#export").onclick=exportJson;
     $("#export").title="Export full project (JSON)";
     renderRun();

@@ -78,6 +78,7 @@ body:not(.editing) #envControl, #env[hidden]{display:none}
 #envList{position:fixed;inset:auto;margin:0;padding:10px;width:min(300px,95vw);max-height:72vh;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #172e5825;background:white}
 #envList h4{margin:8px 10px 12px}
 #envList button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#envList button small{display:block;color:#596a81;font-size:12px;line-height:1.4;margin-top:3px;font-weight:400}
 #envList hr{margin:7px 0}
 .scopeBar{padding:14px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:#eff5ff;color:#23479d;border-radius:12px;margin:6px 0 16px;font-size:14px}
 .scopeBar span{line-height:1.55;color:#425675;overflow-wrap:anywhere}
@@ -122,7 +123,7 @@ body:not(.showExample) #examplePage,.showExample #studio > :not(#examplePage,#ed
 .historyScroll th{position:sticky;top:0;background:#f4f7fc;color:#52637c;font-size:12px}
 .historyScroll tr{cursor:pointer}
 .historyScroll button{padding:4px 7px;color:inherit}
-.historyScroll tr.current,.historyScroll tbody tr:hover{background:#edf4ff;color:#2451ba}
+.historyScroll tr.current,.historyScroll tbody tr:hover{background:#edf4ff}
 .runExplanation,.frameNote{padding:15px 18px;background:#f6f8fc;border-radius:12px;margin:20px 0 12px}
 @media(max-width:900px){.runLayout{grid-template-columns:1fr}.runPage{padding:18px 10px}.runHeading h1{font-size:21px}.runCard{padding:14px}.frameNav button{padding:7px}.runHistory{gap:0}}
 @media(max-width:600px){#route button[title="Guide"]{display:none}.editing #route{justify-content:flex-start;overflow-x:auto}.editing #route select{flex-shrink:0}}
@@ -160,7 +161,6 @@ body:not(.showExample) #examplePage,.showExample #studio > :not(#examplePage,#ed
 .runHistory select{max-width:100%}
 }
 .runImport{background:#edf4ff;padding:14px 18px;border-radius:12px;margin:12px 0 20px}
-.runImport summary{cursor:pointer;color:#2853ac;font-weight:600}
 .runImport button{margin-bottom:14px}
 #importResult{color:#13765b}
 .runMap .current.hole{background:#a12c43;outline-color:#a12c43}
@@ -185,11 +185,6 @@ body:not(.showExample) #examplePage,.showExample #studio > :not(#examplePage,#ed
 .historyPanel{min-width:0}
 .historyScroll th{min-width:74px;overflow-wrap:anywhere}
 #stepTable{overflow-x:auto;margin-bottom:8px}
-#movesGrid{min-width:calc(var(--cells) * 144px + 40px)}
-#movesGrid>.dataRow{align-items:center}
-#movesGrid .measureName{display:flex;align-items:center;margin:0;gap:0}
-#movesGrid .measureName input{margin:0;padding:7px;min-width:0;font-size:13px}
-#movesGrid .measureName button{padding:6px}
 dialog:has(#stepTable){width:min(980px,96vw)}
 
 /* Block editor: leave the diagram and example tables at their own scale. */
@@ -338,8 +333,8 @@ th .calcValues{margin-right:40px}
 #editorPage .sheet>.equation #formula{border-color:#d7dfeb}
 #editorPage .sheet .rowtools{margin:16px 0 10px}
 #editorPage .rowtools strong{color:#233a59;font-size:15px}
-#editorPage .rowtools button,#addColumn,#addCalculation,#movesGrid>button{color:#2455c8;border:1px solid #d5e0fc;background:#f6f9ff;padding:8px 12px;font-size:13px}
-#editorPage .rowtools button:hover,#addColumn:hover,#addCalculation:hover,#movesGrid>button:hover{background:#e8efff}
+#editorPage .rowtools button,#addColumn,#addCalculation{color:#2455c8;border:1px solid #d5e0fc;background:#f6f9ff;padding:8px 12px;font-size:13px}
+#editorPage .rowtools button:hover,#addColumn:hover,#addCalculation:hover{background:#e8efff}
 #editorPage .field:hover:not(:focus-within){background:#f8faff}
 #editorPage .field .rowactions button{opacity:.68}
 #editorPage .field:hover .rowactions button,#editorPage .field:focus-within .rowactions button{opacity:1}
@@ -348,13 +343,6 @@ th .calcValues{margin-right:40px}
 #editorPage .exampleEditor>.runHeading{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 #editorPage .exampleEditor>.runHeading h4{margin:0}
 #editorPage .exampleEditor>.runHeading+small{margin-top:4px}
-#movesGrid section{counter-reset:step}
-#movesGrid .dataRow{grid-template-columns:34px repeat(var(--cells),minmax(0,1fr)) 30px;align-items:center}
-#movesGrid .dataRow::before{content:"Step";color:#617492;font-size:12px;text-align:center}
-#movesGrid section .dataRow::before{counter-increment:step;content:counter(step);font-weight:600}
-#movesGrid .dataRow textarea{field-sizing:content;min-height:42px;resize:vertical;line-height:1.45}
-#movesGrid>.dataRow{background:#f3f6fc;padding-block:6px;border-radius:9px;color:#3c526e}
-#movesGrid section .dataRow{margin:8px 0}
 #mathTools{display:grid;gap:8px;background:#f3f6fc;border:1px solid #e4eaf5;padding:12px 14px}
 #mathTools>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #mathTools strong{width:78px;font-size:12px;color:#526582}
@@ -383,7 +371,7 @@ th .calcValues{margin-right:40px}
 }
 
 
-#editorPage .equation[hidden],.formulaEntry[hidden]{display:none}
+#editorPage .equation[hidden]{display:none}
 .formulaToggle{color:#2958bc;font-size:13px;margin:6px 0}
 #editorPage .stepValues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
 #editorPage .stepValues label{margin:0;font-size:13px;color:#405272}
@@ -393,18 +381,23 @@ th .calcValues{margin-right:40px}
 .quantityHeading h2{font-size:17px}
 .quantityHeading small{margin:0}
 #quantities h3{margin:14px 0 0;padding:8px 12px;color:#325999;font-size:13px;font-weight:650;background:#eff4fc;border-radius:7px}
-.quantityRow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) 38px 28px;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid #e8edf5}
+.quantityRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px 18px;align-items:start;padding:10px 6px;border-bottom:1px solid #e8edf5}
 .quantityName{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;overflow-wrap:anywhere}
 .quantityName strong{font:600 14px/1.5 monospace}
 .quantityName i{width:auto;height:auto;margin:0;color:#2459ba;font:italic 17px Georgia;background:none}
 .quantityName small,.quantityName p{margin:0;font-size:12px}
 .quantityName p{flex-basis:100%}
-.toggleMath{background:#f4f6fb;color:#415577;font:italic 17px Georgia}
-.toggleMath[aria-expanded=true],.toggleMath:hover{background:#dfebff;color:#204dbb}
-.formulaEntry{grid-column:1/-1}
-.formulaEntry .calcFormula{font:17px/1.45 Georgia,serif;background:#fafbff}
+.quantityInputs{display:grid;gap:10px;min-width:0}
+#editorPage .quantityInputs label{display:grid;gap:4px;margin:0;color:#51627c;font:600 12px/1.4 Inter,sans-serif}
+#editorPage .quantityInputs textarea{margin:0;width:100%;min-width:0}
+.quantityInputs .calcFormula{font:17px/1.45 Georgia,serif;background:#fafbff}
+.quantityRow:has(.removeQuantity){grid-template-columns:minmax(0,2fr) minmax(0,3fr) 32px}
 #mathTools{margin:8px 0}
-#addCalculation{margin-top:14px}
+.extraMeasures{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:16px}
+.extraMeasures h4{margin:0;font-size:16px}
+.extraMeasures p,.reuseQuantities{font-size:13px;color:#536580}
+.reuseQuantities{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reuseQuantities button{font-size:13px;overflow-wrap:anywhere;white-space:normal}
 .frameExtras{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
 .frameExtras summary{cursor:pointer;font-weight:600}
 .historyScroll .calcColumn{width:45%;min-width:315px}
@@ -413,8 +406,10 @@ th .calcValues{margin-right:40px}
 .quantityLine b{font:600 13px monospace}
 .quantityLine em{font:16px Georgia;color:#355b97}
 @media(max-width:620px){
- .quantityRow{grid-template-columns:minmax(0,1fr) 36px 26px;padding:10px 0}
- .quantityName,.quantityKey{grid-column:1/-1}
+ .quantityRow{grid-template-columns:minmax(0,1fr);padding:10px 0}
+ .quantityRow:has(.removeQuantity){grid-template-columns:minmax(0,1fr) 32px}
+ .removeQuantity{grid-area:1/2}
+ .quantityInputs{grid-column:1/-1}
  .quantityHeading{margin-top:16px}
 }
 #saveEditor{margin-left:0!important}
@@ -435,9 +430,8 @@ th .calcValues{margin-right:40px}
 #quantities .signalGroup.action h3{background:#ffF5db;color:#865515}
 #quantities .signalGroup.reward h3{background:#fff0f2;color:#ad304d}
 #quantities .signalGroup.state h3{background:#e2f6d5;color:#397925}
-.signalGroup .quantityRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;padding:8px 0}
+.signalGroup .quantityRow{padding:12px 0}
 .signalGroup .quantityRow:last-child{border:0}
-.signalGroup .quantityRow:has(#mathTools){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}
 .signalGroup .quantityName{gap:4px 8px}
 .signalValue{display:grid;align-items:center;grid-template-columns:1fr 1.3fr;gap:10px;font-size:13px;margin:6px 0}
 .otherSignals{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:14px}
@@ -445,7 +439,7 @@ th .calcValues{margin-right:40px}
 .otherSignals[open] summary{margin-bottom:14px}
 .resetMeta textarea{field-sizing:content;min-height:42px}
 @media(max-width:820px){.signalGrid{grid-template-columns:1fr}}
-@media(max-width:620px){.signalGroup .quantityRow,.signalGroup .quantityRow:has(#mathTools){grid-template-columns:minmax(0,1fr) 36px}.signalValue{grid-template-columns:1fr;gap:4px}}
+@media(max-width:620px){.signalValue{grid-template-columns:1fr;gap:4px}}
 .manageSteps hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 .manageSteps label{font-size:14px;color:#213553;font-weight:600;margin-bottom:8px}
 .manageSteps small{margin:8px 0 0}
@@ -465,12 +459,9 @@ th .calcValues{margin-right:40px}
 .manageSteps .deleteFields input{margin:6px 0 0;width:100%}
 .manageSteps #jumpManage{margin-top:16px;color:#2454bb;padding-left:0}
 .manageSteps input[type="number"]{font-variant-numeric:tabular-nums}
-#movesGrid section .danger{padding:6px;color:#b72643}
-#movesGrid section .danger:hover{background:#ffebef}
 
 #quantities .signalGroup.obs h3{background:#105039;color:white}
 .signalGroup.obs{border-color:#b0d7c3}
-.historyScroll thead th:nth-child(2){color:#105039}
 .signalMath{font:16px Georgia;color:#355b97;overflow-wrap:anywhere}
 #editorPage .mainValue label{color:#334967;font-size:13px;margin:0}
 .sheet .blockValue{margin:8px 0}
@@ -496,10 +487,6 @@ th .calcValues{margin-right:40px}
 #umlPreview img{max-width:100%;max-height:210px;display:block;margin:auto}
 @media(max-width:760px){#umlPage .umlBar{padding:10px}#umlPage .umlBar p{display:none}}
 @media(max-width:620px){
-  #editorPage .quantityRow.mainValue{grid-template-columns:minmax(0,1fr) 36px}
-  #editorPage .mainValue label{grid-column:1/-1}
-  #editorPage .quantityRow.mainValue .quantityValue{grid-column:1}
-  #editorPage .quantityRow.mainValue .toggleMath{grid-column:2}
   .sheet .field .col-actual{grid-row:3}
   .sheet .field:has(.col-actual) .col-description{grid-row:4}
   .sheet .field:has(.col-actual) .col-formula{grid-row:5}
@@ -552,9 +539,7 @@ th .calcValues{margin-right:40px}
 .frameUpload #photoPreview{width:min(310px,100%);height:154px;object-fit:contain}
 .frameUpload #frameFile{padding:0;border:none}
 .frameUpload [hidden]{display:none}
-#movesGrid.columnSettings{min-width:0}
-.columnSettings .flex{margin-bottom:10px}
-#newFrame,#newInfo{color:#2958bc}
+#newFrame{color:#2958bc}
 #frameCard:has(.frameNav):not(:has(.runMap,.runPhoto,.outcome)){padding-block:10px}
 @media(max-width:740px){
  .exampleChoices button{min-width:42px;height:38px}
@@ -563,33 +548,58 @@ th .calcValues{margin-right:40px}
  .frameUpload{gap:8px}
 }
 
-/* Diagram colours carry through to the editor of the selected block. */
-#editorPage .blockWorkspace .sheet{--accent:var(--blockInk);--tint:var(--blockTint);padding:12px 24px 20px}
-.blockWorkspace .pageTop{border-top:5px solid var(--block);background:var(--blockTint);min-height:76px;padding:10px 24px}
-.blockWorkspace #editorTitle{color:var(--blockInk);line-height:1.2}
-.blockWorkspace #editorTitle small{display:block;color:var(--blockInk);margin:0 0 3px;font-size:12px;font-weight:550;letter-spacing:0}
-.blockWorkspace #saveEditor{background:var(--blockInk);box-shadow:none}
-.blockWorkspace #saveEditor:hover{filter:brightness(.9)}
-.blockWorkspace #backToView{background:#fff;border:1px solid #dfe5ec}
-.blockWorkspace .blockPicker{color:var(--blockInk)}
+/* Keep the block colour on the header rule and active control outlines. */
+.blockWorkspace{
+  --blockInk:#364459;
+  --blockTint:#f6f8fa;
+  --edge:#dde3ea;
+}
+#editorPage .blockWorkspace .sheet{
+  --accent:var(--blockInk);
+  --tint:var(--blockTint);
+  padding:12px 26px 24px;
+}
+.blockWorkspace .pageTop{
+  border-top:3px solid var(--block);
+  border-bottom:1px solid var(--edge);
+  min-height:76px;
+  padding:12px 26px;
+}
+.blockWorkspace #editorTitle{color:#172335;line-height:1.2}
+.blockWorkspace #editorTitle small{display:block;color:#637085;margin:0 0 4px;font-size:12px;font-weight:550;letter-spacing:0}
+.blockWorkspace #saveEditor{background:#203049;box-shadow:none}
+.blockWorkspace #saveEditor:hover{background:#122039}
+.blockWorkspace #backToView,.blockWorkspace .blockPicker{background:white;border:1px solid var(--edge);color:var(--blockInk)}
+.blockWorkspace #backToView:hover,.blockWorkspace .blockPicker:hover{background:var(--blockTint)}
 #editorPage .blockWorkspace .columnHeads{top:76px}
-#editorPage .blockWorkspace .scopeChoices label:has(:checked){color:var(--blockInk);box-shadow:0 0 0 1px var(--block)}
-#editorPage .blockWorkspace .scopeBar{padding:3px 0 14px;margin:0 0 18px}
+#editorPage .blockWorkspace .scopeChoices{background:#f2f4f7;gap:4px;padding:4px}
+#editorPage .blockWorkspace .scopeChoices label:has(:checked){color:#172335;box-shadow:0 0 0 1px var(--block)}
+#editorPage .blockWorkspace .scopeBar{padding:3px 0 15px;margin:0 0 18px}
 #editorPage .blockWorkspace .sheetHeading,.blockWorkspace .rowtools h2{color:#202f49;display:flex;align-items:center;font-size:17px;font-weight:660;letter-spacing:-.3px;gap:10px}
 #editorPage .blockWorkspace .sheetHeading{margin:0 0 10px}
-.blockWorkspace .sheetHeading::before,.blockWorkspace .rowtools h2::before{content:"";height:17px;width:4px;border-radius:4px;background:var(--block)}
 .sectionLabel{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sectionLabel #dimCount{margin:0;color:#586b84;font-size:13px;font-weight:500}
-.sectionLabel #count{padding:5px 9px;border-radius:7px;font-size:12px;color:var(--blockInk,#3152a9);background:var(--blockTint,#edf3ff);font-weight:620;white-space:normal}
-#editorPage .blockWorkspace .rowtools{margin:22px 0 12px;border-top:1px solid var(--line);padding-top:18px}
-#editorPage .blockWorkspace .rowtools button,#editorPage .blockWorkspace .formulaToggle{color:var(--blockInk);background:var(--blockTint);border-color:color-mix(in srgb,var(--block) 28%,white)}
-#editorPage .blockWorkspace .rowtools button:hover{border-color:var(--block)}
-#editorPage .blockWorkspace .equation{background:var(--blockTint);border-color:color-mix(in srgb,var(--block) 18%,white)}
+.sectionLabel #count{padding:4px 8px;border-radius:6px;font-size:12px;color:#516073;background:#f1f4f7;font-weight:600;white-space:normal}
+#editorPage .blockWorkspace .rowtools{margin:24px 0 12px;border-top:1px solid var(--edge);padding-top:20px}
+#editorPage .blockWorkspace .rowtools button,#editorPage .blockWorkspace .formulaToggle{color:var(--blockInk);background:white;border-color:#cfd7e1}
+#editorPage .blockWorkspace .rowtools button:hover,#editorPage .blockWorkspace .formulaToggle:hover{border-color:var(--block)}
+#editorPage .blockWorkspace .equation{background:var(--blockTint);border-color:var(--edge);padding:16px;gap:18px}
 #editorPage .blockWorkspace .equation label,.blockWorkspace .reference th{color:var(--blockInk)}
-#editorPage .blockWorkspace .sheet :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{outline-color:var(--block);box-shadow:0 0 0 4px color-mix(in srgb,var(--block) 11%,transparent)}
+#editorPage .blockWorkspace .sheet :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{
+  outline:2px solid var(--block);outline-offset:1px;box-shadow:none;
+}
 #editorPage .blockWorkspace .variable{color:#21478a}
-#editorPage .blockWorkspace .sheet>details{background:#f7f9fc;border:1px solid #e6ebf2;margin-top:12px;padding:14px 16px}
-#editorPage .blockWorkspace .sheet>details summary{color:#2c405b;font-size:14px;font-weight:600}
+#editorPage .blockWorkspace .sheet>details{
+  background:white;border:1px solid var(--edge);border-radius:10px;margin:14px 0;padding:0;
+}
+#editorPage .blockWorkspace .sheet>details summary{
+  color:#26364b;background:white;font-size:14px;font-weight:600;padding:14px 16px;border-radius:10px;
+}
+#editorPage .blockWorkspace .sheet>details summary:hover{background:var(--blockTint)}
+#editorPage .blockWorkspace .sheet>details[open]>summary{border-bottom:1px solid var(--edge);border-radius:10px 10px 0 0}
+#editorPage .blockWorkspace .functionFields{padding:14px 16px;gap:12px}
+#editorPage .blockWorkspace .sheet>details.savedText{padding:0 14px 12px}
+#editorPage .blockWorkspace .sheet>details.savedText:not([open]){padding-bottom:0}
 @media(max-width:740px){
  #editorPage .blockWorkspace .sheet{padding:10px 12px}
  .blockWorkspace .pageTop{padding:9px 12px}
