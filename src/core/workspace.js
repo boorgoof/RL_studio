@@ -107,7 +107,7 @@ function home() {
   $("#add").title = "New project";
   $("#add").onclick = () => nameProject("new");
   $("#library").innerHTML =
-    '<div class="wrap"><div id="accountBar"></div><h1>My projects</h1><p>Open an environment to explore and edit its episode.</p><div class="gallery">' +
+    '<div class="wrap"><h1>My projects</h1><p>Open an environment to explore and edit its episode.</p><div id="accountBar"></div><div class="gallery">' +
     db.projects
       .map((p, i) => {
         const ep = setup(p),

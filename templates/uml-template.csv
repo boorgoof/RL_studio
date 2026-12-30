@@ -1,3 +1,6 @@
 name,type,attributes,methods,parent,relation,file
-Ambiente,classe,stato,reset(),,,
-Lago,classe,casella,step(azione),Ambiente,estende,
+Env,abstract class,"action_space
+observation_space","reset(*, seed=None, options=None)
+step(action)",,,gymnasium/core.py
+MyEnv,your class,state,"reset(*, seed=None, options=None)
+step(action)",Env,extends,my_env.py

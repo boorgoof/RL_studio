@@ -640,3 +640,46 @@ th .calcValues{margin-right:40px}
 .savedRule .equation{padding:12px}
 .rewardSheet #formula,.rewardSheet textarea.formula{font-family:ui-monospace,monospace;line-height:1.45}
 
+.blockParts{display:flex;gap:18px;margin-top:12px}
+.blockParts label{display:flex;align-items:center;gap:7px;margin:0;font-size:14px}
+.umlImport [hidden]{display:none}
+.blockParts input{width:auto}
+#blocksPreview{overflow-wrap:anywhere;font-size:13px;margin-top:10px}
+#blocksPreview p{margin:4px 0}
+#umlPage .diagramView .uml{position:relative;flex:1;overflow:hidden;padding:0;cursor:grab;touch-action:none;user-select:none}
+#umlPage .diagramView .uml.dragging,#umlPage .uml.dragging .umlNode{cursor:grabbing}
+#umlPage .uml .modelChart{position:absolute;left:0;top:0;margin:0;transform-origin:0 0}
+#umlRatio{min-width:54px;font-variant-numeric:tabular-nums}
+.umlBody{flex:1;min-height:0;display:flex}
+.umlBody .uml{min-width:0}
+#umlNoteButton[aria-expanded=true]{background:#edf3ff;color:#1f51b4;border-color:#c5d5fa}
+#umlNote{flex:0 0 330px;overflow:auto;padding:16px 20px 28px;background:#fff;border-left:1px solid var(--line);color:#40506b;font-size:13.5px;line-height:1.5}
+#umlNote[hidden]{display:none}
+.noteHead{display:flex;align-items:center;gap:2px}
+.noteHead strong{flex:1;font-size:16px;color:#192945}
+.noteLegend{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:#62708a}
+.noteLegend code+code,.noteLegend code:last-of-type{margin-left:10px}
+#umlNote h4{margin:24px 0 10px;font-size:11.5px;font-weight:680;letter-spacing:.06em;text-transform:uppercase;color:#62708a}
+#umlNote p{display:block;margin:8px 0}
+#umlNote code{padding:1px 5px;border-radius:5px;background:#eef3fd;color:#244f9e;font:500 12px/1.5 ui-monospace,"DejaVu Sans Mono",monospace;overflow-wrap:anywhere}
+#umlNote code.own{background:#fdeef4;color:#a81d59}
+#umlNote :is(ul,ol){list-style:none;margin:0;padding:0}
+#umlNote ul li{padding:9px 0;border-top:1px solid #edf0f6}
+#umlNote ul li:first-child{border:0;padding-top:0}
+#umlNote li b{display:block;font-weight:600;margin-bottom:3px}
+#umlNote ol{counter-reset:step}
+#umlNote ol li{counter-increment:step;position:relative;padding:1px 0 14px 34px}
+#umlNote ol li:before{content:counter(step);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#edf3ff;color:#2155bf;font-size:11.5px;font-weight:680}
+#umlNote ol li:not(:last-child):after{content:"";position:absolute;left:10.5px;top:25px;bottom:3px;width:1px;background:#cfdaf0}
+@media(max-width:850px){
+ .umlBody{flex-direction:column}
+ #umlNote{flex:0 1 auto;max-height:45%;border-left:0;border-top:1px solid var(--line)}
+}
+.umlImport .fileLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.fileLinks :is(a,button){display:block;padding:9px 10px;border:1px solid var(--line);border-radius:9px;text-align:center;text-decoration:none;color:#2555c3;font-weight:560;font-size:13px}
+.fileLinks :is(a,button):hover{background:#f3f7ff}
+/* Boxes stay visible while they are dragged beyond the current drawing. */
+#umlPage .uml svg.modelChart{overflow:visible}
+#importBlocks[hidden],body:not(.editing) #importBlocks,.umlPage #importBlocks{display:none}
+@media(max-width:1600px){#importBlocks{font-size:0;gap:0;padding-inline:10px}}
+.brand{white-space:nowrap;flex-shrink:0}

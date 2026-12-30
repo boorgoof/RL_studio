@@ -87,28 +87,6 @@ function cleanLakeState(e){
 }
 function prepareEpisode(e) {
   cleanLakeState(e);
-  if(e.fields.transition.id==="frozenPython"&&!e.traceDetailsAdded){
-    e.traceDetailsAdded=true;
-    const template=frozenPythonProject.environments[0].episode;
-    for(const run of [e.run,...(e.otherRuns||[])]){
-      if(!run||run.signalNames)continue;
-      const ref=[template.run,...template.otherRuns].find(item=>item.start===run.start &&
-        JSON.stringify(item.moves)===JSON.stringify(run.moves));
-      if(!ref)continue;
-      run.signalNames={...ref.signalNames};
-      [run.reset,...(run.frames||[])].forEach((frame,index)=>{
-        const example=index?ref.frames[index-1]:ref.reset;
-        if(!frame||!example)return;
-        frame.values??={};
-        for(const [key,value] of Object.entries(example.values)){
-          const [group,name]=JSON.parse(key);
-          if(["reset","state","simulator","params","dataset","transition"].includes(group)||name==="elapsed")
-            frame.values[key]??=value;
-        }
-      });
-    }
-  }
-
   const feedback = new Map([
     ["s", "Dopo ogni azione, la nuova osservazione mostra al robot come è cambiata la posa e guida la prossima mossa. Durante l’addestramento PPO usa le reward e i segnali di fine episodio per stimare quali azioni hanno dato risultati migliori del previsto. Dopo aver raccolto più passi, aggiorna la policy per rendere quelle azioni più probabili in situazioni simili."],
     ["lake4", "Dopo una mossa, l’agente osserva la nuova casella e la ricompensa. In addestramento aggiorna Q per la casella di partenza e la direzione scelta. Il traguardo vale 1 e una buca vale 0. Sul ghiaccio sicuro conta anche il valore della migliore mossa successiva. Così il valore del traguardo si propaga alle caselle precedenti."],
@@ -361,7 +339,7 @@ function upgradeGo2Project(p){
 function upgradeVariableSources(e){
   if(e.bindingVersion)return;
   const id=e.fields.transition.id;
-  const sample=id==="frozenPython"?frozenPythonProject:id==="s"&&e.fields.action.id==="a"?go2Project:null;
+  const sample=id==="s"&&e.fields.action.id==="a"?go2Project:null;
   if(!sample)return;
   const template=sample.environments[0].episode.fields;
   for(const [key,block] of Object.entries(e.fields)){
@@ -389,10 +367,12 @@ function installSamples() {
   db.projects.forEach(upgradeGo2Project);
   for(const p of db.projects)for(const env of p.environments||[])upgradeVariableSources(env.episode);
   for(const project of db.projects)installGo2Variants(project);
-  if(db.frozenPythonAdded)return;
-  if(!db.projects.some(p=>p.environments?.some(env=>env.episode?.fields.transition.id==="frozenPython")))
-    db.projects.push(structuredClone(frozenPythonProject));
-  db.frozenPythonAdded=true;
+  // Existing libraries keep their earlier FrozenLake project, which may be edited.
+  const revision=frozenLakeProject.lakeRevision;
+  if(db.lakeRevision===revision)return;
+  if(!db.projects.some(p=>p.lakeRevision===revision))
+    db.projects.push(structuredClone(frozenLakeProject));
+  db.lakeRevision=revision;
 }
 
 // Only the original demonstration paths used an implicit map. Never infer a

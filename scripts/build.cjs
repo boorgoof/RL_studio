@@ -17,6 +17,10 @@ const files = new Set([
   "assets/supabase-license.txt",
   "assets/lucide-license.txt",
   "examples/episode-example.json",
+  "templates/reset-step-template.csv",
+  "templates/reset-step-template.json",
+  "templates/uml-template.csv",
+  "templates/uml-template.json",
 ]);
 
 for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {

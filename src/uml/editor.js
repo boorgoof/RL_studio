@@ -20,7 +20,7 @@ function validUml(rows) {
 let diagramResize;
 function uml(){
   const list=diagramLibrary(), active=environment().diagramIndex;
-  const {rows,image,name}=list[active];
+  const {rows,image,name,note,layout}=list[active];
   closeEditor();
   if (location.hash !== "#uml") location.hash = "uml";
   document.body.classList.remove("showExample");
@@ -45,10 +45,16 @@ function uml(){
       <h2>${esc(name)}</h2>
       ${btn("Pencil","Rename diagram","diagramNameDialog(true)")}
       ${btn("Trash2","Delete diagram","deleteDiagram()",false,"danger")}
-      <div class="chartTools">${btn("Minus","Zoom out","zoomClass(.8)")}${btn("Plus","Zoom in","zoomClass(1.25)")}
+      <div class="chartTools">${note?`<button id="umlNoteButton" class="outline" aria-expanded="${umlNoteOpen}" aria-controls="umlNote" onclick="toggleUmlNote()">${icon("CircleHelp")}How to read</button>`:
+        btn("CircleHelp","Add notes","editDiagramNote()")}${btn("Minus","Zoom out","zoomUml(.8)")}<button id="umlRatio" title="Zoom 100%" onclick="zoomUml(1/umlView.k)"></button>${btn("Plus","Zoom in","zoomUml(1.25)")}${btn("Maximize","Fit to view","fitUml()")}${layout?btn("LayoutTemplate","Arrange automatically","arrangeUml()"):""}
       ${image?"":btn("Plus","Add element","editClass()",true,"primary")}</div>
     </div>
-    <div class="uml">${image?'<img class="modelChart" alt="Imported UML diagram">':classDiagram(rows)}</div></div></div>`;
+    <div class="umlBody">
+    <div class="uml">${image?'<img class="modelChart" draggable="false" alt="Imported UML diagram">':classDiagram(rows,layout)}</div>
+    ${note?`<div role="complementary" id="umlNote" aria-label="How to read this diagram" ${umlNoteOpen?"":"hidden"}><div class="noteHead"><strong>How to read</strong>
+      ${btn("Pencil","Edit notes","editDiagramNote()")}${btn("X","Hide notes","toggleUmlNote(false)")}</div>
+      ${note.includes("**")?'<div class="noteLegend"><code class="own">pink</code> your code<code>blue</code> framework</div>':""}${noteHtml(note)}</div>`:""}
+    </div></div></div>`;
   $$(".diagramChoices button").forEach(button=>button.onclick=()=>{
     environment().diagramIndex=Number(button.dataset.diagram);save();uml();
   });
@@ -61,20 +67,12 @@ function uml(){
   });
   diagramResize.observe($(".diagramChoices"));
   const tree=$("#umlPage .modelChart");
-  if(!tree)return;
-  const fit=width=>tree.style.zoom=Math.min(1,Math.max(0.05,($(".uml").clientWidth-50)/width));
-  if(image){
-    tree.onload=()=>fit(tree.naturalWidth);
-    tree.src=image.src;
-  }else fit(tree.viewBox.baseVal.width);
-}
-function zoomClass(f) {
-  const tree=$("#umlPage .modelChart");
-  if(tree)tree.style.zoom=Math.max(.05,Math.min(5,(parseFloat(tree.style.zoom)||1)*f));
+  if(tree&&image)tree.src=image.src;
+  bindUmlViewport(environment().id+":"+active+":"+name);
 }
 function editClass(i) {
   const list = currentDiagram().rows,
-    r = list[i] || ["", "classe", "", "", "", "estende", ""];
+    r = list[i] || ["", "class", "", "", "", "extends", ""];
   const fields = [
     "Name",
     "Type",
@@ -118,7 +116,9 @@ function editClass(i) {
       if (!validUml(copy))
         return ($("#cycle").textContent =
           "This relationship would create a cycle.");
-      currentDiagram().rows = copy;
+      const diagram = currentDiagram();
+      if (diagram.layout && i === undefined) diagram.layout.push(null);
+      diagram.rows = copy;
       save();
       uml();
     },
@@ -129,6 +129,7 @@ function editClass(i) {
     $("#deleteClass").onclick = () => {
       if(!confirm("Delete "+r[0]+" from this diagram?"))return;
       list.splice(i, 1);
+      currentDiagram().layout?.splice(i, 1);
       for (const n of list)
         if (n[4] !== "") {
           if (+n[4] === i) n[4] = "";

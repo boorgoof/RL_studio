@@ -1,2118 +1,7462 @@
-const frozenPythonProject =
+const frozenLakeProject =
 {
-  "name": "FrozenLake 4×4 — Python Q-learning",
-  "active": "lakepython",
-  "environments": [
-    {
-      "id": "lakepython",
-      "name": "FrozenLake 4×4",
-      "links": {},
-      "episode": {
-        "stateSourceVersion": 1,
-        "bindingVersion": 1,
-        "steps": 20,
-        "limitSet": true,
-        "fields": {
-          "reset": {
-            "id": "flreset",
-            "type": "reset",
-            "x": 0,
-            "y": 0,
-            "name": "Reset configuration",
-            "desc": "La partenza è sempre S.",
-            "rows": [
-              [
-                "cell",
-                "0",
-                "Indice iniziale in alto a sinistra.",
-                "s₀",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "elapsed",
-                "0",
-                "Azioni eseguite al reset.",
-                "t₀",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "bindings": [
-              [
-                "attribute",
-                "FrozenLake",
-                "self.cell"
-              ],
-              [
-                "attribute",
-                "FrozenLake",
-                "self.elapsed"
-              ]
-            ]
-          },
-          "params": {
-            "id": "flparams",
-            "type": "custom",
-            "x": 0,
-            "y": 0,
-            "name": "Parameters",
-            "desc": "Una mossa corrisponde a un passo.",
-            "rows": [
-              [
-                "LIMIT",
-                "20",
-                "Numero massimo di azioni per episodio.",
-                "T",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [
-              [
-                "Parametro",
-                "solve.py / LIMIT",
-                "Controllato da FrozenLake.ending()."
-              ]
-            ],
-            "bindings": [
-              [
-                "constant",
-                "solve.py",
-                "LIMIT"
-              ]
-            ]
-          },
-          "dataset": {
-            "id": "fldataset",
-            "type": "custom",
-            "x": 0,
-            "y": 0,
-            "name": "Map",
-            "desc": "S partenza, F ghiaccio, H buca, G traguardo.",
-            "rows": [
-              [
-                "GRID",
-                "SFFF\nFHFH\nFFFH\nHFFG",
-                "Quattro righe. Le celle sono numerate per riga da 0 a 15.",
-                "M",
-                "16",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [
-              [
-                "Dato",
-                "solve.py / GRID",
-                "Mappa costante 4 × 4."
-              ]
-            ],
-            "bindings": [
-              [
-                "constant",
-                "solve.py",
-                "GRID"
-              ]
-            ]
-          },
-          "simulator": {
-            "id": "flsimulator",
-            "type": "step",
-            "x": 0,
-            "y": 0,
-            "name": "Reset",
-            "desc": "Riporta il giocatore alla partenza e azzera il contatore. La tabella Q dell’agente sopravvive al reset.",
-            "rows": [
-              [
-                "finished",
-                "False",
-                "Consente una nuova azione.",
-                "d₀",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.reset()",
-              "file": "solve.py",
-              "result": "obs, info"
-            },
-            "bindings": [
-              [
-                "attribute",
-                "FrozenLake",
-                "self.finished"
-              ]
-            ]
-          },
-          "state": {
-            "id": "flstate",
-            "type": "custom",
-            "x": 0,
-            "y": 0,
-            "name": "Stato",
-            "desc": "La posizione determina la dinamica. Il contatore serve solo per il limite di tempo.",
-            "rows": [
-              [
-                "cell",
-                "0 … 15",
-                "Indice intero della casella corrente.",
-                "sₜ",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "elapsed",
-                "0 … 20",
-                "Azioni già eseguite, incluse quelle contro un bordo.",
-                "t",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "bindings": [
-              [
-                "attribute",
-                "FrozenLake",
-                "self.cell"
-              ],
-              [
-                "attribute",
-                "FrozenLake",
-                "self.elapsed"
-              ]
-            ]
-          },
-          "obs": {
-            "id": "flobs",
-            "type": "obs",
-            "x": 0,
-            "y": 0,
-            "name": "Observation",
-            "desc": "L’agente riceve solo l’indice della casella.",
-            "rows": [
-              [
-                "obs",
-                "1",
-                "Un intero tra 0 e 15 usato come indice della riga di Q.",
-                "oₜ",
-                "",
-                "",
-                "",
-                "0 … 15"
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.observe()",
-              "file": "solve.py",
-              "result": "cell"
-            },
-            "bindings": [
-              [
-                "method",
-                "FrozenLake",
-                "self.observe()"
-              ]
-            ]
-          },
-          "policy": {
-            "id": "flpolicy",
-            "type": "policy",
-            "x": 0,
-            "y": 0,
-            "name": "Policy",
-            "desc": "Durante il training esplora con probabilità ε. Altrimenti sceglie un massimo di Q, risolvendo le parità a caso. In valutazione sceglie il primo massimo.",
-            "rows": [
-              [
-                "q",
-                "16 × 4",
-                "Un valore per ogni coppia casella e direzione. Inizialmente tutti zero.",
-                "Q",
-                "64",
-                "",
-                ""
-              ],
-              [
-                "EPSILON",
-                "0.3",
-                "Probabilità di azione uniforme in addestramento.",
-                "ε",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "ALPHA",
-                "0.5",
-                "Frazione dell’errore applicata all’aggiornamento.",
-                "α",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "GAMMA",
-                "0.9",
-                "Sconto sui ritorni futuri.",
-                "γ",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "Q(s,a) ← Q(s,a) + α [y − Q(s,a)]",
-            "explanation": "y = r se si raggiunge H o G. Altrimenti y = r + γ maxₐ Q(s′,a), anche al limite di tempo.",
-            "sources": [
-              [
-                "Metodo",
-                "solve.py / Agent.update()",
-                "Aggiorna solo la coppia appena visitata."
-              ]
-            ],
-            "implementation": {
-              "call": "Agent.choose(obs, training)",
-              "file": "solve.py",
-              "result": "action"
-            },
-            "feedback": "La reward e la nuova osservazione determinano il target y. Il primo arrivo aumenta il valore dell’ultima azione. Nelle visite successive il valore si propaga verso la partenza. In valutazione Q resta fissa.",
-            "bindings": [
-              [
-                "attribute",
-                "Agent",
-                "self.q"
-              ],
-              [
-                "constant",
-                "solve.py",
-                "EPSILON"
-              ],
-              [
-                "constant",
-                "solve.py",
-                "ALPHA"
-              ],
-              [
-                "constant",
-                "solve.py",
-                "GAMMA"
-              ]
-            ]
-          },
-          "action": {
-            "id": "flaction",
-            "type": "action",
-            "x": 0,
-            "y": 0,
-            "name": "Azione",
-            "desc": "Una sola direzione per passo. Nessuno slittamento.",
-            "rows": [
-              [
-                "action",
-                "1",
-                "0 sinistra, 1 giù, 2 destra, 3 su.",
-                "aₜ",
-                "",
-                "",
-                "",
-                "{0, 1, 2, 3}"
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [
-              [
-                "Dato",
-                "solve.py / ACTIONS",
-                "Ordine delle colonne di Q."
-              ]
-            ],
-            "bindings": [
-              [
-                "argument",
-                "FrozenLake.step",
-                "action"
-              ]
-            ]
-          },
-          "transition": {
-            "id": "frozenPython",
-            "type": "step",
-            "x": 0,
-            "y": 0,
-            "name": "Step",
-            "desc": "Decodifica cell con divmod(cell, 4), applica la direzione e incrementa elapsed. Se la destinazione è fuori mappa la posizione resta invariata.",
-            "rows": [
-              [
-                "row, col",
-                "0 … 3",
-                "Riga e colonna prima della mossa.",
-                "(i, j)",
-                "2",
-                "",
-                ""
-              ],
-              [
-                "dr, dc",
-                "DELTAS[action]",
-                "Spostamento selezionato dal codice dell’azione.",
-                "Δ",
-                "2",
-                "",
-                ""
-              ]
-            ],
-            "formula": "s′ = 4(i + Δi) + j + Δj",
-            "explanation": "La formula vale dentro i bordi. Fuori dai bordi s′ = s.",
-            "sources": [
-              [
-                "Dato",
-                "solve.py / DELTAS",
-                "((0, -1), (1, 0), (0, 1), (-1, 0))"
-              ]
-            ],
-            "implementation": {
-              "call": "FrozenLake.step(action)",
-              "file": "solve.py",
-              "result": "obs, reward, terminated, truncated, info"
-            },
-            "bindings": [
-              [
-                "local",
-                "FrozenLake.step",
-                "row, col"
-              ],
-              [
-                "local",
-                "FrozenLake.step",
-                "dr, dc"
-              ]
-            ]
-          },
-          "reward": {
-            "id": "flreward",
-            "type": "reward",
-            "x": 0,
-            "y": 0,
-            "name": "Reward",
-            "desc": "Conta soltanto la casella di arrivo.",
-            "rows": [],
-            "formula": "⎧ 1   se tile = G\n⎩ 0   altrimenti",
-            "explanation": "La buca conclude la partita con zero. Il ritorno dell’episodio è la somma delle reward.",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.reward(tile)",
-              "file": "solve.py",
-              "result": "reward"
-            }
-          },
-          "done": {
-            "id": "fldone",
-            "type": "done",
-            "x": 0,
-            "y": 0,
-            "name": "Terminated / truncated",
-            "desc": "Dopo uno dei due segnali occorre un reset.",
-            "rows": [
-              [
-                "terminated",
-                "tile ∈ {G, H}",
-                "Traguardo o buca. Non si stima un ritorno futuro.",
-                "d",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "truncated",
-                "elapsed ≥ LIMIT ∧ ¬d",
-                "Tempo esaurito su una casella non terminale.",
-                "τ",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.ending(tile)",
-              "file": "solve.py",
-              "result": "terminated, truncated"
-            },
-            "bindings": [
-              [
-                "local",
-                "FrozenLake.ending",
-                "terminated"
-              ],
-              [
-                "local",
-                "FrozenLake.ending",
-                "truncated"
-              ]
-            ]
-          },
-          "info": {
-            "id": "flinfo",
-            "type": "info",
-            "x": 0,
-            "y": 0,
-            "name": "Info",
-            "desc": "Informazioni diagnostiche esterne all’osservazione.",
-            "rows": [
-              [
-                "tile",
-                "S, F, H, G",
-                "Simbolo della casella occupata.",
-                "M[i,j]",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "elapsed",
-                "1 … 20",
-                "Numero di mosse eseguite.",
-                "t",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.info()",
-              "file": "solve.py",
-              "result": "dict(tile, elapsed)"
-            }
-          },
-          "resetInfo": {
-            "id": "flresetInfo",
-            "type": "info",
-            "x": 0,
-            "y": 0,
-            "name": "Info reset",
-            "desc": "Informazioni diagnostiche esterne all’osservazione.",
-            "rows": [
-              [
-                "tile",
-                "S",
-                "Simbolo della casella occupata.",
-                "M[i,j]",
-                "1",
-                "",
-                ""
-              ],
-              [
-                "elapsed",
-                "0",
-                "Numero di mosse eseguite.",
-                "t",
-                "1",
-                "",
-                ""
-              ]
-            ],
-            "formula": "",
-            "explanation": "",
-            "sources": [],
-            "implementation": {
-              "call": "FrozenLake.info()",
-              "file": "solve.py",
-              "result": "dict(tile, elapsed)"
-            }
-          }
-        },
-        "overrides": {},
-        "schemaVersion": 1,
-        "display": {
-          "kind": "integer",
-          "control": "action ∈ {0, 1, 2, 3}",
-          "policy": "Q-learning",
-          "stepState": "Cell index",
-          "resetState": "Cell index",
-          "batch": "",
-          "summary": "Una partita finisce al traguardo, in una buca o al limite di mosse.",
-          "guide": "solve.py usa 5000 episodi con seed 42. La valutazione usa Q fissa. In Example confronta la valutazione con gli episodi reali di training."
-        },
-        "notes": {},
-        "layouts": {
-          "reset": {
-            "items": [
-              {
-                "id": "reset",
-                "title": "Initial position",
-                "inside": true,
-                "arrow": "cell = 0"
-              },
-              {
-                "id": "params",
-                "title": "Time limit",
-                "inside": true,
-                "arrow": "LIMIT = 20"
-              },
-              {
-                "id": "dataset",
-                "title": "Map",
-                "inside": true,
-                "arrow": "GRID [4, 4]"
-              }
-            ],
-            "styles": {}
-          },
-          "step": {
-            "items": [],
-            "styles": {}
-          }
-        },
-        "run": {
-          "title": "Valutazione con Q fissa",
-          "signalNames": {
-            "state": "cell",
-            "obs": "obs",
-            "action": "action"
-          },
-          "algorithm": "Q-learning",
-          "start": "0",
-          "end": "Traguardo",
-          "map": "",
-          "legend": "",
-          "description": "",
-          "reset": {
-            "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-            "obs": "0",
-            "values": {
-              "[\"resetInfo\",\"tile\",0]": "S",
-              "[\"resetInfo\",\"elapsed\",0]": "0",
-              "[\"state\",\"elapsed\",0]": "0",
-              "[\"reset\",\"cell\",0]": "0",
-              "[\"reset\",\"elapsed\",0]": "0",
-              "[\"simulator\",\"finished\",0]": "False",
-              "[\"params\",\"LIMIT\",0]": "20",
-              "[\"dataset\",\"GRID\",0]": "SFFF\nFHFH\nFFFH\nHFFG"
-            }
-          },
-          "frames": [
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "4",
-              "values": {
-                "[\"done\",\"terminated\",0]": "False",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "F",
-                "[\"state\",\"elapsed\",0]": "1",
-                "[\"info\",\"elapsed\",0]": "1",
-                "[\"transition\",\"row, col\",0]": "(0, 0)",
-                "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(0, 1)"
-              }
-            },
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "8",
-              "values": {
-                "[\"done\",\"terminated\",0]": "False",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "F",
-                "[\"state\",\"elapsed\",0]": "2",
-                "[\"info\",\"elapsed\",0]": "2",
-                "[\"transition\",\"row, col\",0]": "(1, 0)",
-                "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(4, 1)"
-              }
-            },
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "9",
-              "values": {
-                "[\"done\",\"terminated\",0]": "False",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "F",
-                "[\"state\",\"elapsed\",0]": "3",
-                "[\"info\",\"elapsed\",0]": "3",
-                "[\"transition\",\"row, col\",0]": "(2, 0)",
-                "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(8, 2)"
-              }
-            },
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "13",
-              "values": {
-                "[\"done\",\"terminated\",0]": "False",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "F",
-                "[\"state\",\"elapsed\",0]": "4",
-                "[\"info\",\"elapsed\",0]": "4",
-                "[\"transition\",\"row, col\",0]": "(2, 1)",
-                "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(9, 1)"
-              }
-            },
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "14",
-              "values": {
-                "[\"done\",\"terminated\",0]": "False",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "F",
-                "[\"state\",\"elapsed\",0]": "5",
-                "[\"info\",\"elapsed\",0]": "5",
-                "[\"transition\",\"row, col\",0]": "(3, 1)",
-                "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(13, 2)"
-              }
-            },
-            {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "15",
-              "values": {
-                "[\"done\",\"terminated\",0]": "True",
-                "[\"done\",\"truncated\",0]": "False",
-                "[\"info\",\"tile\",0]": "G",
-                "[\"state\",\"elapsed\",0]": "6",
-                "[\"info\",\"elapsed\",0]": "6",
-                "[\"transition\",\"row, col\",0]": "(3, 2)",
-                "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-              },
-              "signalFormulas": {
-                "measure0": "Q(14, 2)"
-              }
-            }
-          ],
-          "moves": [
-            [
-              "1 Down",
-              "4",
-              "0",
-              "0.59049"
-            ],
-            [
-              "1 Down",
-              "8",
-              "0",
-              "0.6561"
-            ],
-            [
-              "2 Right",
-              "9",
-              "0",
-              "0.729"
-            ],
-            [
-              "1 Down",
-              "13",
-              "0",
-              "0.81"
-            ],
-            [
-              "2 Right",
-              "14",
-              "0",
-              "0.9"
-            ],
-            [
-              "2 Right",
-              "15",
-              "1",
-              "1"
-            ]
-          ],
-          "columns": [
-            "Q(s, a)"
-          ]
-        },
-        "otherRuns": [
-          {
-            "title": "Primo traguardo (training 105)",
-            "signalNames": {
-              "state": "cell",
-              "obs": "obs",
-              "action": "action"
-            },
-            "algorithm": "Q-learning",
-            "start": "0",
-            "end": "Traguardo",
-            "map": "",
-            "legend": "",
-            "description": "",
-            "reset": {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "0",
-              "values": {
-                "[\"resetInfo\",\"tile\",0]": "S",
-                "[\"resetInfo\",\"elapsed\",0]": "0",
-                "[\"state\",\"elapsed\",0]": "0",
-                "[\"reset\",\"cell\",0]": "0",
-                "[\"reset\",\"elapsed\",0]": "0",
-                "[\"simulator\",\"finished\",0]": "False",
-                "[\"params\",\"LIMIT\",0]": "20",
-                "[\"dataset\",\"GRID\",0]": "SFFF\nFHFH\nFFFH\nHFFG"
-              }
-            },
-            "frames": [
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "1",
-                  "[\"info\",\"elapsed\",0]": "1",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "2",
-                  "[\"info\",\"elapsed\",0]": "2",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "3",
-                  "[\"info\",\"elapsed\",0]": "3",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "4",
-                  "[\"info\",\"elapsed\",0]": "4",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "5",
-                  "[\"info\",\"elapsed\",0]": "5",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "6",
-                  "[\"info\",\"elapsed\",0]": "6",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "7",
-                  "[\"info\",\"elapsed\",0]": "7",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "8",
-                  "[\"info\",\"elapsed\",0]": "8",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "2",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "9",
-                  "[\"info\",\"elapsed\",0]": "9",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "6",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "10",
-                  "[\"info\",\"elapsed\",0]": "10",
-                  "[\"transition\",\"row, col\",0]": "(0, 2)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(2, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "10",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "11",
-                  "[\"info\",\"elapsed\",0]": "11",
-                  "[\"transition\",\"row, col\",0]": "(1, 2)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(6, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "9",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "12",
-                  "[\"info\",\"elapsed\",0]": "12",
-                  "[\"transition\",\"row, col\",0]": "(2, 2)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(10, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "13",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "13",
-                  "[\"info\",\"elapsed\",0]": "13",
-                  "[\"transition\",\"row, col\",0]": "(2, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(9, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "13",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "14",
-                  "[\"info\",\"elapsed\",0]": "14",
-                  "[\"transition\",\"row, col\",0]": "(3, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(13, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "13",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "15",
-                  "[\"info\",\"elapsed\",0]": "15",
-                  "[\"transition\",\"row, col\",0]": "(3, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(13, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "14",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "16",
-                  "[\"info\",\"elapsed\",0]": "16",
-                  "[\"transition\",\"row, col\",0]": "(3, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(13, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "15",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "True",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "G",
-                  "[\"state\",\"elapsed\",0]": "17",
-                  "[\"info\",\"elapsed\",0]": "17",
-                  "[\"transition\",\"row, col\",0]": "(3, 2)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(14, 2)",
-                  "measure1": "r",
-                  "measure2": "Q + α(y − Q)"
-                }
-              }
-            ],
-            "moves": [
-              [
-                "1 Down",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "2",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "6",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "10",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "9",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "13",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "13",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "13",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "14",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "15",
-                "1",
-                "0",
-                "1",
-                "0.5"
-              ]
-            ],
-            "columns": [
-              "Q before",
-              "Target y",
-              "Q after"
-            ]
-          },
-          {
-            "title": "Prima caduta (training 1)",
-            "signalNames": {
-              "state": "cell",
-              "obs": "obs",
-              "action": "action"
-            },
-            "algorithm": "Q-learning",
-            "start": "0",
-            "end": "Buca",
-            "map": "",
-            "legend": "",
-            "description": "",
-            "reset": {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "0",
-              "values": {
-                "[\"resetInfo\",\"tile\",0]": "S",
-                "[\"resetInfo\",\"elapsed\",0]": "0",
-                "[\"state\",\"elapsed\",0]": "0",
-                "[\"reset\",\"cell\",0]": "0",
-                "[\"reset\",\"elapsed\",0]": "0",
-                "[\"simulator\",\"finished\",0]": "False",
-                "[\"params\",\"LIMIT\",0]": "20",
-                "[\"dataset\",\"GRID\",0]": "SFFF\nFHFH\nFFFH\nHFFG"
-              }
-            },
-            "frames": [
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "1",
-                  "[\"info\",\"elapsed\",0]": "1",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "2",
-                  "[\"info\",\"elapsed\",0]": "2",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "3",
-                  "[\"info\",\"elapsed\",0]": "3",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "4",
-                  "[\"info\",\"elapsed\",0]": "4",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "5",
-                  "[\"info\",\"elapsed\",0]": "5",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "8",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "6",
-                  "[\"info\",\"elapsed\",0]": "6",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "8",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "7",
-                  "[\"info\",\"elapsed\",0]": "7",
-                  "[\"transition\",\"row, col\",0]": "(2, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(8, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "8",
-                  "[\"info\",\"elapsed\",0]": "8",
-                  "[\"transition\",\"row, col\",0]": "(2, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(8, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "5",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "True",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "H",
-                  "[\"state\",\"elapsed\",0]": "9",
-                  "[\"info\",\"elapsed\",0]": "9",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 2)",
-                  "measure1": "r",
-                  "measure2": "Q + α(y − Q)"
-                }
-              }
-            ],
-            "moves": [
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "8",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "8",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "5",
-                "0",
-                "0",
-                "0",
-                "0"
-              ]
-            ],
-            "columns": [
-              "Q before",
-              "Target y",
-              "Q after"
-            ]
-          },
-          {
-            "title": "Primo limite di tempo (training 48)",
-            "signalNames": {
-              "state": "cell",
-              "obs": "obs",
-              "action": "action"
-            },
-            "algorithm": "Q-learning",
-            "start": "0",
-            "end": "Limite di tempo",
-            "map": "",
-            "legend": "",
-            "description": "",
-            "reset": {
-              "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-              "obs": "0",
-              "values": {
-                "[\"resetInfo\",\"tile\",0]": "S",
-                "[\"resetInfo\",\"elapsed\",0]": "0",
-                "[\"state\",\"elapsed\",0]": "0",
-                "[\"reset\",\"cell\",0]": "0",
-                "[\"reset\",\"elapsed\",0]": "0",
-                "[\"simulator\",\"finished\",0]": "False",
-                "[\"params\",\"LIMIT\",0]": "20",
-                "[\"dataset\",\"GRID\",0]": "SFFF\nFHFH\nFFFH\nHFFG"
-              }
-            },
-            "frames": [
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "1",
-                  "[\"info\",\"elapsed\",0]": "1",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "2",
-                  "[\"info\",\"elapsed\",0]": "2",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "3",
-                  "[\"info\",\"elapsed\",0]": "3",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "4",
-                  "[\"info\",\"elapsed\",0]": "4",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "5",
-                  "[\"info\",\"elapsed\",0]": "5",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "6",
-                  "[\"info\",\"elapsed\",0]": "6",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "7",
-                  "[\"info\",\"elapsed\",0]": "7",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "8",
-                  "[\"info\",\"elapsed\",0]": "8",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "9",
-                  "[\"info\",\"elapsed\",0]": "9",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "10",
-                  "[\"info\",\"elapsed\",0]": "10",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "11",
-                  "[\"info\",\"elapsed\",0]": "11",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "1",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "12",
-                  "[\"info\",\"elapsed\",0]": "12",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, 1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 2)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "13",
-                  "[\"info\",\"elapsed\",0]": "13",
-                  "[\"transition\",\"row, col\",0]": "(0, 1)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(1, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "14",
-                  "[\"info\",\"elapsed\",0]": "14",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "15",
-                  "[\"info\",\"elapsed\",0]": "15",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "16",
-                  "[\"info\",\"elapsed\",0]": "16",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "17",
-                  "[\"info\",\"elapsed\",0]": "17",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "18",
-                  "[\"info\",\"elapsed\",0]": "18",
-                  "[\"transition\",\"row, col\",0]": "(1, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(-1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(4, 3)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "0",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "False",
-                  "[\"info\",\"tile\",0]": "S",
-                  "[\"state\",\"elapsed\",0]": "19",
-                  "[\"info\",\"elapsed\",0]": "19",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(0, -1)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 0)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              },
-              {
-                "grid": "SFFF\nFHFH\nFFFH\nHFFG",
-                "obs": "4",
-                "values": {
-                  "[\"done\",\"terminated\",0]": "False",
-                  "[\"done\",\"truncated\",0]": "True",
-                  "[\"info\",\"tile\",0]": "F",
-                  "[\"state\",\"elapsed\",0]": "20",
-                  "[\"info\",\"elapsed\",0]": "20",
-                  "[\"transition\",\"row, col\",0]": "(0, 0)",
-                  "[\"transition\",\"dr, dc\",0]": "(1, 0)"
-                },
-                "signalFormulas": {
-                  "measure0": "Q(0, 1)",
-                  "measure1": "r + γ max Q(s′, ·)",
-                  "measure2": "Q + α(y − Q)"
-                }
-              }
-            ],
-            "moves": [
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "2 Right",
-                "1",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "3 Up",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "0 Left",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0"
-              ],
-              [
-                "1 Down",
-                "4",
-                "0",
-                "0",
-                "0",
-                "0"
-              ]
-            ],
-            "columns": [
-              "Q before",
-              "Target y",
-              "Q after"
-            ]
-          }
-        ]
-      },
-      "uml": [
-        [
-          "rollout",
-          "function",
-          "env, agent, training",
-          "rollout(env, agent, training)",
-          "",
-          "",
-          "solve.py"
-        ],
-        [
-          "FrozenLake",
-          "class",
-          "cell\nelapsed\nfinished",
-          "reset()\nobserve()\nstep(action)\ninfo()\nreward(tile)\nending(tile)",
-          "0",
-          "env",
-          "solve.py"
-        ],
-        [
-          "Agent",
-          "class",
-          "q[16][4]\nrng",
-          "choose(obs, training)\nupdate(obs, action, reward, next_obs, terminated)",
-          "0",
-          "agent",
-          "solve.py"
-        ]
+ "name": "FrozenLake 4×4 — 14 algorithms",
+ "active": "lakealgorithms",
+ "environments": [
+  {
+   "id": "lakealgorithms",
+   "name": "FrozenLake slippery",
+   "links": {},
+   "episode": {
+    "stateSourceVersion": 1,
+    "bindingVersion": 1,
+    "schemaVersion": 1,
+    "steps": 100,
+    "limitSet": true,
+    "fields": {
+     "reset": {
+      "id": "slipreset",
+      "type": "reset",
+      "x": 0,
+      "y": 0,
+      "name": "Reset configuration",
+      "desc": "The start is S. With Monte Carlo exploring starts, the initial state and first action are random.",
+      "rows": [
+       [
+        "cell",
+        "0",
+        "Starting cell, 0 except with exploring starts.",
+        "s₀",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "elapsed",
+        "0",
+        "Actions taken so far, 0 at reset.",
+        "t₀",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "params": {
+      "id": "slipparams",
+      "type": "custom",
+      "x": 0,
+      "y": 0,
+      "name": "Parameters",
+      "desc": "One move is one step.",
+      "rows": [
+       [
+        "LIMIT",
+        "100",
+        "Maximum number of actions per episode.",
+        "T",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "dataset": {
+      "id": "slipdataset",
+      "type": "custom",
+      "x": 0,
+      "y": 0,
+      "name": "Map",
+      "desc": "S start, F ice, H hole, G goal.",
+      "rows": [
+       [
+        "GRID",
+        "SFFF\nFHFH\nFFFH\nHFFG",
+        "Four rows. Cells are numbered row by row from 0 to 15.",
+        "M",
+        "16",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "simulator": {
+      "id": "slipsimulator",
+      "type": "step",
+      "x": 0,
+      "y": 0,
+      "name": "Reset",
+      "desc": "Returns the player to the starting cell and clears the step counter. The agent’s estimates survive the reset.",
+      "rows": [],
+      "formula": "",
+      "explanation": "",
+      "sources": [],
+      "implementation": {
+       "call": "SlipperyLake.reset(cell)",
+       "file": "algorithms.py",
+       "result": "cell"
+      }
+     },
+     "state": {
+      "id": "slipstate",
+      "type": "custom",
+      "x": 0,
+      "y": 0,
+      "name": "State",
+      "desc": "The position determines the dynamics. The counter is only used for the time limit.",
+      "rows": [
+       [
+        "cell",
+        "0 … 15",
+        "Integer index of the current cell.",
+        "sₜ",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "elapsed",
+        "0 … 100",
+        "Actions already taken, including moves into an edge.",
+        "t",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "obs": {
+      "id": "slipobs",
+      "type": "obs",
+      "x": 0,
+      "y": 0,
+      "name": "Observation",
+      "desc": "The agent only receives the cell index.",
+      "rows": [
+       [
+        "obs",
+        "1",
+        "An integer from 0 to 15.",
+        "oₜ",
+        "",
+        "",
+        "",
+        "0 … 15"
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "policy": {
+      "id": "slippolicy",
+      "type": "policy",
+      "x": 0,
+      "y": 0,
+      "name": "Policy",
+      "desc": "Depends on the algorithm in the example. Prediction methods evaluate a fixed policy, control methods use an ε-greedy or greedy policy over Q, and REINFORCE uses a linear softmax.",
+      "rows": [
+       [
+        "GAMMA",
+        "0.8",
+        "Discount factor. TD(λ) uses 1.",
+        "γ",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "ALPHA",
+        "0.1",
+        "Step size for tabular methods and REINFORCE.",
+        "α",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "LINEAR_ALPHA",
+        "0.05",
+        "Step size for gradient methods on V̂ and Q̂.",
+        "α",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "EPSILON",
+        "0.1",
+        "Exploration probability.",
+        "ε",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "LAMBDA",
+        "0.5",
+        "Trace decay in TD(λ).",
+        "λ",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": [],
+      "feedback": "The reward and new observation form the target. TD methods update at every step, Monte Carlo methods and REINFORCE at the end of the episode."
+     },
+     "action": {
+      "id": "slipaction",
+      "type": "action",
+      "x": 0,
+      "y": 0,
+      "name": "Action",
+      "desc": "The requested direction. The ice can deflect it.",
+      "rows": [
+       [
+        "action",
+        "1",
+        "0 left, 1 down, 2 right, 3 up.",
+        "aₜ",
+        "",
+        "",
+        "",
+        "{0, 1, 2, 3}"
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "transition": {
+      "id": "sliptransition",
+      "type": "step",
+      "x": 0,
+      "y": 0,
+      "name": "Step",
+      "desc": "The actual direction is drawn from the chosen one and the two perpendicular ones. Moving into an edge leaves the position unchanged.",
+      "rows": [
+       [
+        "direction",
+        "(a − 1, a, a + 1) mod 4",
+        "Actual direction, uniformly sampled.",
+        "d",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "P(d | a) = ⅓   for d ∈ {a − 1, a, a + 1} mod 4",
+      "explanation": "s′ is the cell reached from s in direction d.",
+      "sources": [],
+      "implementation": {
+       "call": "SlipperyLake.step(action)",
+       "file": "algorithms.py",
+       "result": "cell, reward, terminated, truncated"
+      }
+     },
+     "reward": {
+      "id": "slipreward",
+      "type": "reward",
+      "x": 0,
+      "y": 0,
+      "name": "Reward",
+      "desc": "Only the arrival cell matters.",
+      "rows": [],
+      "formula": "⎧ 1   if tile = G\n⎩ 0   otherwise",
+      "explanation": "A hole ends the episode with zero. The return is the discounted sum of rewards.",
+      "sources": []
+     },
+     "done": {
+      "id": "slipdone",
+      "type": "done",
+      "x": 0,
+      "y": 0,
+      "name": "Terminated / truncated",
+      "desc": "A reset is required after either signal.",
+      "rows": [
+       [
+        "terminated",
+        "tile ∈ {G, H}",
+        "Goal or hole. No future return is estimated.",
+        "d",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "truncated",
+        "elapsed ≥ LIMIT ∧ ¬d",
+        "Time ran out on a non-terminal cell.",
+        "τ",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "info": {
+      "id": "slipinfo",
+      "type": "info",
+      "x": 0,
+      "y": 0,
+      "name": "Info",
+      "desc": "Diagnostic information outside the observation.",
+      "rows": [
+       [
+        "tile",
+        "S, F, H, G",
+        "Symbol of the occupied cell.",
+        "M[i,j]",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "elapsed",
+        "1 … 100",
+        "Number of moves taken.",
+        "t",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     },
+     "resetInfo": {
+      "id": "slipresetInfo",
+      "type": "info",
+      "x": 0,
+      "y": 0,
+      "name": "Reset info",
+      "desc": "Diagnostic information outside the observation.",
+      "rows": [
+       [
+        "tile",
+        "S",
+        "Symbol of the occupied cell.",
+        "M[i,j]",
+        "1",
+        "",
+        ""
+       ],
+       [
+        "elapsed",
+        "0",
+        "Number of moves taken.",
+        "t",
+        "1",
+        "",
+        ""
+       ]
+      ],
+      "formula": "",
+      "explanation": "",
+      "sources": []
+     }
+    },
+    "overrides": {},
+    "notes": {},
+    "display": {
+     "kind": "integer",
+     "control": "action ∈ {0, 1, 2, 3}",
+     "policy": "π",
+     "stepState": "Cell index",
+     "resetState": "Cell index",
+     "batch": "",
+     "guide": "Slippery ice: each move goes in the chosen direction or one of the two perpendicular ones, with probability ⅓ each. Actions: 0 ←, 1 ↓, 2 →, 3 ↑.\n\nIn Example, each numbered button is an algorithm. Open Calculation in a row to see the numbers substituted into the formula.\n\nGrid\nCells are numbered from 0 to 15. S is the start, H a hole and G the goal. The highlighted cell is the state in the selected row. Estimates before and after each update are in the timeline.\n\nMonte Carlo methods (03, 04, 07, 09)\nReturns are computed backwards: read the table from the last row to the first. The final estimates are at Step 1.\n\nValue iteration and Policy iteration (01, 02)\nThere is no episode. Each row is the backup of one state. State is the updated state and Action the best action. Column k is the iteration.\n\nLinear methods\nx(s) = [1, r, c, rc] with r = row/3 and c = column/3. In Semi-gradient SARSA, x(s,a) has four features per action, 16 in total.",
+     "summary": "Fourteen algorithms on the same frozen lake."
+    },
+    "layouts": {
+     "reset": {
+      "items": [
+       {
+        "id": "reset",
+        "title": "Initial position",
+        "inside": true,
+        "arrow": "cell = 0"
+       },
+       {
+        "id": "params",
+        "title": "Time limit",
+        "inside": true,
+        "arrow": "LIMIT = 100"
+       },
+       {
+        "id": "dataset",
+        "title": "Map",
+        "inside": true,
+        "arrow": "GRID [4, 4]"
+       }
+      ],
+      "styles": {}
+     },
+     "step": {
+      "items": [],
+      "styles": {}
+     }
+    },
+    "run": {
+     "algorithm": "Value iteration",
+     "map": "",
+     "legend": "",
+     "description": "",
+     "signalNames": {
+      "state": "cell",
+      "obs": "obs",
+      "action": "action"
+     },
+     "title": "Value iteration · γ=0.8",
+     "start": "",
+     "moves": [
+      [
+       "3 Up",
+       "0",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "1",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "2",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "3",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "4",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "6",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "8",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "9",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "10",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "13",
+       "",
+       "0",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "14",
+       "",
+       "0",
+       "↑",
+       "0.3333"
+      ],
+      [
+       "3 Up",
+       "0",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "1",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "2",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "3",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "4",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "6",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "8",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "9",
+       "",
+       "1",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "0 Left",
+       "10",
+       "",
+       "1",
+       "←",
+       "0.0889"
+      ],
+      [
+       "3 Up",
+       "13",
+       "",
+       "1",
+       "↑",
+       "0.0889"
+      ],
+      [
+       "1 Down",
+       "14",
+       "",
+       "1",
+       "↓",
+       "0.4222"
+      ],
+      [
+       "3 Up",
+       "0",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "1",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "2",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "3",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "3 Up",
+       "4",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "0 Left",
+       "6",
+       "",
+       "2",
+       "←",
+       "0.0237"
+      ],
+      [
+       "3 Up",
+       "8",
+       "",
+       "2",
+       "↑",
+       "0.0000"
+      ],
+      [
+       "1 Down",
+       "9",
+       "",
+       "2",
+       "↓",
+       "0.0474"
+      ],
+      [
+       "0 Left",
+       "10",
+       "",
+       "2",
+       "←",
+       "0.1126"
+      ],
+      [
+       "1 Down",
+       "13",
+       "",
+       "2",
+       "↓",
+       "0.1363"
+      ],
+      [
+       "1 Down",
+       "14",
+       "",
+       "2",
+       "↓",
+       "0.4696"
+      ],
+      [
+       "1 Down",
+       "0",
+       "",
+       "80",
+       "↓",
+       "0.0154"
+      ],
+      [
+       "3 Up",
+       "1",
+       "",
+       "80",
+       "↑",
+       "0.0156"
+      ],
+      [
+       "2 Right",
+       "2",
+       "",
+       "80",
+       "→",
+       "0.0274"
+      ],
+      [
+       "3 Up",
+       "3",
+       "",
+       "80",
+       "↑",
+       "0.0157"
+      ],
+      [
+       "0 Left",
+       "4",
+       "",
+       "80",
+       "←",
+       "0.0269"
+      ],
+      [
+       "0 Left",
+       "6",
+       "",
+       "80",
+       "←",
+       "0.0598"
+      ],
+      [
+       "3 Up",
+       "8",
+       "",
+       "80",
+       "↑",
+       "0.0584"
+      ],
+      [
+       "1 Down",
+       "9",
+       "",
+       "80",
+       "↓",
+       "0.1338"
+      ],
+      [
+       "0 Left",
+       "10",
+       "",
+       "80",
+       "←",
+       "0.1967"
+      ],
+      [
+       "2 Right",
+       "13",
+       "",
+       "80",
+       "→",
+       "0.2465"
+      ],
+      [
+       "1 Down",
+       "14",
+       "",
+       "80",
+       "↓",
+       "0.5442"
       ]
-    }
-  ],
-  "views": [
-    {
-      "nodes": [],
-      "edges": []
+     ],
+     "frames": [
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.333333],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.333333],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.333333],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.088889],[0.33333333,0,0.088889],[0.33333333,0,0.0]],[[0.33333333,0,0.088889],[0.33333333,0,0.088889],[0.33333333,0,0.0]],[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.422222],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.422222],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.422222],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.088889],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.422222],[0.33333333,0,0.088889],[0.33333333,0,0.0]],[[0.33333333,0,0.422222],[0.33333333,0,0.088889],[0.33333333,0,0.0]],[[0.33333333,0,0.422222],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.422222],[0.33333333,0,0.088889],[0.33333333,0,0.088889]],[[0.33333333,1,0.0],[0.33333333,0,0.422222],[0.33333333,0,0.088889]],[[0.33333333,1,0.0],[0.33333333,0,0.422222],[0.33333333,0,0.088889]],[[0.33333333,1,0.0],[0.33333333,0,0.088889],[0.33333333,0,0.088889]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.026854],[0.33333333,0,0.015434],[0.33333333,0,0.015434]],[[0.33333333,0,0.026854],[0.33333333,0,0.015591],[0.33333333,0,0.015434]],[[0.33333333,0,0.026854],[0.33333333,0,0.015591],[0.33333333,0,0.015434]],[[0.33333333,0,0.015591],[0.33333333,0,0.015434],[0.33333333,0,0.015434]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.015591],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015591],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015591],[0.33333333,0,0.015434]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.05978],[0.33333333,0,0.02744],[0.33333333,0,0.015591]],[[0.33333333,0,0.05978],[0.33333333,0,0.01568],[0.33333333,0,0.015591]],[[0.33333333,0,0.05978],[0.33333333,0,0.02744],[0.33333333,0,0.01568]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.015591]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.01568],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.01568]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.015434]],[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.058413],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.026854],[0.33333333,0,0.015434],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.196736],[0.33333333,0,0.02744],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.02744],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.0],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.058413],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.058413],[0.33333333,0,0.026854]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.246538],[0.33333333,0,0.058413],[0.33333333,0,0.0]],[[0.33333333,0,0.246538],[0.33333333,0,0.196736],[0.33333333,0,0.058413]],[[0.33333333,0,0.246538],[0.33333333,0,0.196736],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.058413],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.05978]],[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.05978],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.05978],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.246538],[0.33333333,0,0.133783],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.133783]],[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.0]]]"
+       }
+      },
+      {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {},
+       "learning": {
+        "id": "vi",
+        "gamma": "0.8",
+        "model": "[[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.196736]],[[0.33333333,1,0.0],[0.33333333,0,0.544196],[0.33333333,0,0.246538]],[[0.33333333,1,0.0],[0.33333333,0,0.544196],[0.33333333,0,0.196736]],[[0.33333333,1,0.0],[0.33333333,0,0.246538],[0.33333333,0,0.196736]]]"
+       }
+      }
+     ],
+     "end": "Converged values (k = 80)",
+     "columns": [
+      "k",
+      "Best action",
+      "Vₖ₊₁(s)"
+     ],
+     "reset": {
+      "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+      "values": {}
+     }
     },
-    {
-      "nodes": [],
-      "edges": []
-    },
-    {
-      "nodes": [],
-      "edges": []
-    }
-  ],
-  "notationVersion": 1,
-  "modelVersion": 1
+    "otherRuns": [
+     {
+      "algorithm": "Policy iteration",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Policy iteration · γ=0.8",
+      "start": "",
+      "moves": [
+       [
+        "3 Up",
+        "0",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "2",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "3",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "4",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "6",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "8",
+        "",
+        "0",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "",
+        "0",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "10",
+        "",
+        "0",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "",
+        "0",
+        "↑ → ↓",
+        "0.0957"
+       ],
+       [
+        "1 Down",
+        "14",
+        "",
+        "0",
+        "↑ → ↓",
+        "0.3589"
+       ],
+       [
+        "3 Up",
+        "0",
+        "",
+        "1",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "",
+        "1",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "2",
+        "",
+        "1",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "3",
+        "",
+        "1",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "4",
+        "",
+        "1",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "6",
+        "",
+        "1",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "8",
+        "",
+        "1",
+        "↑ → ↑",
+        "0.0205"
+       ],
+       [
+        "1 Down",
+        "9",
+        "",
+        "1",
+        "← → ↓",
+        "0.0562"
+       ],
+       [
+        "0 Left",
+        "10",
+        "",
+        "1",
+        "← → ←",
+        "0.1547"
+       ],
+       [
+        "2 Right",
+        "13",
+        "",
+        "1",
+        "↓ → →",
+        "0.1905"
+       ],
+       [
+        "1 Down",
+        "14",
+        "",
+        "1",
+        "↓ → ↓",
+        "0.5238"
+       ],
+       [
+        "0 Left",
+        "0",
+        "",
+        "2",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "",
+        "2",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "",
+        "2",
+        "↑ → ←",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "3",
+        "",
+        "2",
+        "↑ → ↑",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "4",
+        "",
+        "2",
+        "← → ←",
+        "0.0201"
+       ],
+       [
+        "0 Left",
+        "6",
+        "",
+        "2",
+        "← → ←",
+        "0.0518"
+       ],
+       [
+        "3 Up",
+        "8",
+        "",
+        "2",
+        "↑ → ↑",
+        "0.0553"
+       ],
+       [
+        "1 Down",
+        "9",
+        "",
+        "2",
+        "↓ → ↓",
+        "0.1321"
+       ],
+       [
+        "0 Left",
+        "10",
+        "",
+        "2",
+        "← → ←",
+        "0.1941"
+       ],
+       [
+        "2 Right",
+        "13",
+        "",
+        "2",
+        "→ → →",
+        "0.2458"
+       ],
+       [
+        "1 Down",
+        "14",
+        "",
+        "2",
+        "↓ → ↓",
+        "0.5439"
+       ],
+       [
+        "1 Down",
+        "0",
+        "",
+        "3",
+        "← → ↓",
+        "0.0153"
+       ],
+       [
+        "3 Up",
+        "1",
+        "",
+        "3",
+        "↑ → ↑",
+        "0.0155"
+       ],
+       [
+        "2 Right",
+        "2",
+        "",
+        "3",
+        "← → →",
+        "0.0274"
+       ],
+       [
+        "3 Up",
+        "3",
+        "",
+        "3",
+        "↑ → ↑",
+        "0.0156"
+       ],
+       [
+        "0 Left",
+        "4",
+        "",
+        "3",
+        "← → ←",
+        "0.0268"
+       ],
+       [
+        "0 Left",
+        "6",
+        "",
+        "3",
+        "← → ←",
+        "0.0598"
+       ],
+       [
+        "3 Up",
+        "8",
+        "",
+        "3",
+        "↑ → ↑",
+        "0.0584"
+       ],
+       [
+        "1 Down",
+        "9",
+        "",
+        "3",
+        "↓ → ↓",
+        "0.1338"
+       ],
+       [
+        "0 Left",
+        "10",
+        "",
+        "3",
+        "← → ←",
+        "0.1967"
+       ],
+       [
+        "2 Right",
+        "13",
+        "",
+        "3",
+        "→ → →",
+        "0.2465"
+       ],
+       [
+        "1 Down",
+        "14",
+        "",
+        "3",
+        "↓ → ↓",
+        "0.5442"
+       ],
+       [
+        "1 Down",
+        "0",
+        "",
+        "4",
+        "↓ → ↓",
+        "0.0154"
+       ],
+       [
+        "3 Up",
+        "1",
+        "",
+        "4",
+        "↑ → ↑",
+        "0.0156"
+       ],
+       [
+        "2 Right",
+        "2",
+        "",
+        "4",
+        "→ → →",
+        "0.0274"
+       ],
+       [
+        "3 Up",
+        "3",
+        "",
+        "4",
+        "↑ → ↑",
+        "0.0157"
+       ],
+       [
+        "0 Left",
+        "4",
+        "",
+        "4",
+        "← → ←",
+        "0.0269"
+       ],
+       [
+        "0 Left",
+        "6",
+        "",
+        "4",
+        "← → ←",
+        "0.0598"
+       ],
+       [
+        "3 Up",
+        "8",
+        "",
+        "4",
+        "↑ → ↑",
+        "0.0584"
+       ],
+       [
+        "1 Down",
+        "9",
+        "",
+        "4",
+        "↓ → ↓",
+        "0.1338"
+       ],
+       [
+        "0 Left",
+        "10",
+        "",
+        "4",
+        "← → ←",
+        "0.1967"
+       ],
+       [
+        "2 Right",
+        "13",
+        "",
+        "4",
+        "→ → →",
+        "0.2465"
+       ],
+       [
+        "1 Down",
+        "14",
+        "",
+        "4",
+        "↓ → ↓",
+        "0.5442"
+       ]
+      ],
+      "frames": [
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.095694],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.095694],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.095694],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.358852],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.358852],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.358852],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.095694],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.358852],[0.33333333,0,0.095694],[0.33333333,0,0.0]],[[0.33333333,0,0.358852],[0.33333333,0,0.095694],[0.33333333,0,0.0]],[[0.33333333,0,0.358852],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.358852],[0.33333333,0,0.095694],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.358852],[0.33333333,0,0.095694]],[[0.33333333,1,0.0],[0.33333333,0,0.358852],[0.33333333,0,0.0]],[[0.33333333,1,0.0],[0.33333333,0,0.095694],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.020454],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.020454],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.020454],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.154682],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.154682],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.154682],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.020454],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.056248],[0.33333333,0,0.020454],[0.33333333,0,0.0]],[[0.33333333,0,0.056248],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.056248],[0.33333333,0,0.020454],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.190476],[0.33333333,0,0.020454],[0.33333333,0,0.0]],[[0.33333333,0,0.190476],[0.33333333,0,0.154682],[0.33333333,0,0.020454]],[[0.33333333,0,0.190476],[0.33333333,0,0.154682],[0.33333333,0,0.0]],[[0.33333333,0,0.154682],[0.33333333,0,0.020454],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.52381],[0.33333333,0,0.056248],[0.33333333,0,0.0]],[[0.33333333,0,0.52381],[0.33333333,0,0.056248],[0.33333333,0,0.0]],[[0.33333333,0,0.52381],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.056248],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.190476],[0.33333333,0,0.056248],[0.33333333,0,0.0]],[[0.33333333,0,0.52381],[0.33333333,0,0.190476],[0.33333333,0,0.0]],[[0.33333333,0,0.52381],[0.33333333,0,0.190476],[0.33333333,0,0.056248]],[[0.33333333,0,0.52381],[0.33333333,0,0.056248],[0.33333333,0,0.0]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.52381],[0.33333333,0,0.190476],[0.33333333,0,0.154682]],[[0.33333333,1,0.0],[0.33333333,0,0.52381],[0.33333333,0,0.190476]],[[0.33333333,1,0.0],[0.33333333,0,0.52381],[0.33333333,0,0.154682]],[[0.33333333,1,0.0],[0.33333333,0,0.190476],[0.33333333,0,0.154682]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.020123],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.020123],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.020123],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.05175],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.05175],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.05175],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.055339],[0.33333333,0,0.020123],[0.33333333,0,0.0]],[[0.33333333,0,0.055339],[0.33333333,0,0.020123],[0.33333333,0,0.0]],[[0.33333333,0,0.055339],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.020123],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.194064],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.194064],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.194064],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.0],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.055339],[0.33333333,0,0.020123],[0.33333333,0,0.0]],[[0.33333333,0,0.132058],[0.33333333,0,0.055339],[0.33333333,0,0.0]],[[0.33333333,0,0.132058],[0.33333333,0,0.020123],[0.33333333,0,0.0]],[[0.33333333,0,0.132058],[0.33333333,0,0.055339],[0.33333333,0,0.020123]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.245815],[0.33333333,0,0.055339],[0.33333333,0,0.0]],[[0.33333333,0,0.245815],[0.33333333,0,0.194064],[0.33333333,0,0.055339]],[[0.33333333,0,0.245815],[0.33333333,0,0.194064],[0.33333333,0,0.0]],[[0.33333333,0,0.194064],[0.33333333,0,0.055339],[0.33333333,0,0.0]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.543933],[0.33333333,0,0.132058],[0.33333333,0,0.05175]],[[0.33333333,0,0.543933],[0.33333333,0,0.132058],[0.33333333,0,0.0]],[[0.33333333,0,0.543933],[0.33333333,0,0.05175],[0.33333333,0,0.0]],[[0.33333333,0,0.132058],[0.33333333,0,0.05175],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.245815],[0.33333333,0,0.132058],[0.33333333,0,0.0]],[[0.33333333,0,0.543933],[0.33333333,0,0.245815],[0.33333333,0,0.0]],[[0.33333333,0,0.543933],[0.33333333,0,0.245815],[0.33333333,0,0.132058]],[[0.33333333,0,0.543933],[0.33333333,0,0.132058],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,1,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.543933],[0.33333333,0,0.245815],[0.33333333,0,0.194064]],[[0.33333333,1,0.0],[0.33333333,0,0.543933],[0.33333333,0,0.245815]],[[0.33333333,1,0.0],[0.33333333,0,0.543933],[0.33333333,0,0.194064]],[[0.33333333,1,0.0],[0.33333333,0,0.245815],[0.33333333,0,0.194064]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.026803],[0.33333333,0,0.015316],[0.33333333,0,0.015316]],[[0.33333333,0,0.026803],[0.33333333,0,0.015525],[0.33333333,0,0.015316]],[[0.33333333,0,0.026803],[0.33333333,0,0.015525],[0.33333333,0,0.015316]],[[0.33333333,0,0.015525],[0.33333333,0,0.015316],[0.33333333,0,0.015316]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.015525],[0.33333333,0,0.015316],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.015316],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.015525],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.015525],[0.33333333,0,0.015316]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.059761],[0.33333333,0,0.027377],[0.33333333,0,0.015525]],[[0.33333333,0,0.059761],[0.33333333,0,0.015644],[0.33333333,0,0.015525]],[[0.33333333,0,0.059761],[0.33333333,0,0.027377],[0.33333333,0,0.015644]],[[0.33333333,0,0.027377],[0.33333333,0,0.015644],[0.33333333,0,0.015525]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.027377],[0.33333333,0,0.015644],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.015644],[0.33333333,0,0.0]],[[0.33333333,0,0.015644],[0.33333333,0,0.015644],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.015644],[0.33333333,0,0.015644]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.058392],[0.33333333,0,0.026803],[0.33333333,0,0.015316]],[[0.33333333,0,0.058392],[0.33333333,0,0.026803],[0.33333333,0,0.0]],[[0.33333333,0,0.058392],[0.33333333,0,0.015316],[0.33333333,0,0.0]],[[0.33333333,0,0.026803],[0.33333333,0,0.015316],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.196728],[0.33333333,0,0.027377],[0.33333333,0,0.0]],[[0.33333333,0,0.196728],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.196728],[0.33333333,0,0.027377],[0.33333333,0,0.0]],[[0.33333333,0,0.027377],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.058392],[0.33333333,0,0.026803],[0.33333333,0,0.0]],[[0.33333333,0,0.133774],[0.33333333,0,0.058392],[0.33333333,0,0.0]],[[0.33333333,0,0.133774],[0.33333333,0,0.026803],[0.33333333,0,0.0]],[[0.33333333,0,0.133774],[0.33333333,0,0.058392],[0.33333333,0,0.026803]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.246534],[0.33333333,0,0.058392],[0.33333333,0,0.0]],[[0.33333333,0,0.246534],[0.33333333,0,0.196728],[0.33333333,0,0.058392]],[[0.33333333,0,0.246534],[0.33333333,0,0.196728],[0.33333333,0,0.0]],[[0.33333333,0,0.196728],[0.33333333,0,0.058392],[0.33333333,0,0.0]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.544194],[0.33333333,0,0.133774],[0.33333333,0,0.059761]],[[0.33333333,0,0.544194],[0.33333333,0,0.133774],[0.33333333,0,0.0]],[[0.33333333,0,0.544194],[0.33333333,0,0.059761],[0.33333333,0,0.0]],[[0.33333333,0,0.133774],[0.33333333,0,0.059761],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.246534],[0.33333333,0,0.133774],[0.33333333,0,0.0]],[[0.33333333,0,0.544194],[0.33333333,0,0.246534],[0.33333333,0,0.0]],[[0.33333333,0,0.544194],[0.33333333,0,0.246534],[0.33333333,0,0.133774]],[[0.33333333,0,0.544194],[0.33333333,0,0.133774],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,1,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.544194],[0.33333333,0,0.246534],[0.33333333,0,0.196728]],[[0.33333333,1,0.0],[0.33333333,0,0.544194],[0.33333333,0,0.246534]],[[0.33333333,1,0.0],[0.33333333,0,0.544194],[0.33333333,0,0.196728]],[[0.33333333,1,0.0],[0.33333333,0,0.246534],[0.33333333,0,0.196728]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.026854],[0.33333333,0,0.015434],[0.33333333,0,0.015434]],[[0.33333333,0,0.026854],[0.33333333,0,0.015591],[0.33333333,0,0.015434]],[[0.33333333,0,0.026854],[0.33333333,0,0.015591],[0.33333333,0,0.015434]],[[0.33333333,0,0.015591],[0.33333333,0,0.015434],[0.33333333,0,0.015434]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.015591],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015591],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.015591],[0.33333333,0,0.015434]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.05978],[0.33333333,0,0.02744],[0.33333333,0,0.015591]],[[0.33333333,0,0.05978],[0.33333333,0,0.01568],[0.33333333,0,0.015591]],[[0.33333333,0,0.05978],[0.33333333,0,0.02744],[0.33333333,0,0.01568]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.015591]]]",
+         "pi": "[0,0,1,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.01568],[0.33333333,0,0.01568],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.01568],[0.33333333,0,0.01568]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.015434]],[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.058413],[0.33333333,0,0.015434],[0.33333333,0,0.0]],[[0.33333333,0,0.026854],[0.33333333,0,0.015434],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.196736],[0.33333333,0,0.02744],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.0],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.02744],[0.33333333,0,0.0]],[[0.33333333,0,0.02744],[0.33333333,0,0.0],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.058413],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.058413],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.026854],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.058413],[0.33333333,0,0.026854]]]",
+         "pi": "[0,0,0,1]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.246538],[0.33333333,0,0.058413],[0.33333333,0,0.0]],[[0.33333333,0,0.246538],[0.33333333,0,0.196736],[0.33333333,0,0.058413]],[[0.33333333,0,0.246538],[0.33333333,0,0.196736],[0.33333333,0,0.0]],[[0.33333333,0,0.196736],[0.33333333,0,0.058413],[0.33333333,0,0.0]]]",
+         "pi": "[0,1,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.05978]],[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.05978],[0.33333333,0,0.0]],[[0.33333333,0,0.133783],[0.33333333,0,0.05978],[0.33333333,0,0.0]]]",
+         "pi": "[1,0,0,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.246538],[0.33333333,0,0.133783],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.0]],[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.133783]],[[0.33333333,0,0.544196],[0.33333333,0,0.133783],[0.33333333,0,0.0]]]",
+         "pi": "[0,0,1,0]"
+        }
+       },
+       {
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "values": {},
+        "learning": {
+         "id": "policy",
+         "gamma": "0.8",
+         "model": "[[[0.33333333,0,0.544196],[0.33333333,0,0.246538],[0.33333333,0,0.196736]],[[0.33333333,1,0.0],[0.33333333,0,0.544196],[0.33333333,0,0.246538]],[[0.33333333,1,0.0],[0.33333333,0,0.544196],[0.33333333,0,0.196736]],[[0.33333333,1,0.0],[0.33333333,0,0.246538],[0.33333333,0,0.196736]]]",
+         "pi": "[0,1,0,0]"
+        }
+       }
+      ],
+      "end": "Stable policy",
+      "columns": [
+       "k",
+       "πₖ → πₖ₊₁",
+       "Vπₖ(s)"
+      ],
+      "reset": {
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {}
+      }
+     },
+     {
+      "algorithm": "First-visit Monte Carlo prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "First-visit Monte Carlo prediction · episode 1 · γ=0.8",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0000",
+        "0.0144",
+        "0.0144"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0180",
+        "0.0180"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0225",
+        "repeated"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.0000",
+        "0.0281",
+        "repeated"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0352",
+        "0.0352"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0440",
+        "0.0440"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0550",
+        "repeated"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0687",
+        "repeated"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0859",
+        "repeated"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.0000",
+        "0.1074",
+        "repeated"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.1342",
+        "0.1342"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.1678",
+        "0.1678"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.2097",
+        "repeated"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.2621",
+        "repeated"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.0000",
+        "0.3277",
+        "0.3277"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.4096",
+        "repeated"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.5120",
+        "repeated"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.6400",
+        "repeated"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.0000",
+        "0.8000",
+        "repeated"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "1.0000"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.018014",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.022518",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.028147",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.035184",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.04398",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.054976",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.068719",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.085899",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.107374",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.134218",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.167772",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.209715",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.262144",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.32768",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.4096",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.512",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.64",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.8",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "1.0",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "first",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.0",
+         "repeat": false,
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V(s) before",
+       "G",
+       "V(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Every-visit Monte Carlo prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Every-visit Monte Carlo prediction · episode 1 · γ=0.8",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0000",
+        "0.0144",
+        "0.0144"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0253",
+        "0.0180",
+        "0.0229"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0281",
+        "0.0225",
+        "0.0253"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.0000",
+        "0.0281",
+        "0.0281"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0704",
+        "0.0352",
+        "0.0587"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0880",
+        "0.0440",
+        "0.0734"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0859",
+        "0.0550",
+        "0.0704"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.1074",
+        "0.0687",
+        "0.0880"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0859",
+        "0.0859"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.0000",
+        "0.1074",
+        "0.1074"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.3609",
+        "0.1342",
+        "0.2853"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.4372",
+        "0.1678",
+        "0.3699"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.5120",
+        "0.2097",
+        "0.3609"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.5248",
+        "0.2621",
+        "0.4372"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.8000",
+        "0.3277",
+        "0.5638"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.6400",
+        "0.4096",
+        "0.5248"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.5120",
+        "0.5120"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.6400",
+        "0.6400"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.0000",
+        "0.8000",
+        "0.8000"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "1.0000"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.018014",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.025332",
+         "visits": "2",
+         "tail": "0.022518",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.028147",
+         "visits": "1",
+         "tail": "0.028147",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.035184",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.070437",
+         "visits": "2",
+         "tail": "0.04398",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.088047",
+         "visits": "2",
+         "tail": "0.054976",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.085899",
+         "visits": "1",
+         "tail": "0.068719",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.107374",
+         "visits": "1",
+         "tail": "0.085899",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.107374",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.134218",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.360858",
+         "visits": "2",
+         "tail": "0.167772",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.437248",
+         "visits": "3",
+         "tail": "0.209715",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.512",
+         "visits": "1",
+         "tail": "0.262144",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.5248",
+         "visits": "2",
+         "tail": "0.32768",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.8",
+         "visits": "1",
+         "tail": "0.4096",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.64",
+         "visits": "1",
+         "tail": "0.512",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.64",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.8",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "1.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "every",
+         "gamma": "0.8",
+         "value": "0.0",
+         "visits": "0",
+         "tail": "0.0",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V(s) before",
+       "G",
+       "V(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "TD(0) prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "TD(0) prediction · episode 1 · γ=0.8, α=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "0.1000"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "td",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "value": "0.0",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V(s) before",
+       "Target",
+       "V(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "TD(λ) prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "TD(λ) prediction · episode 1 · γ=1, λ=0.5, α=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "0.1000"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "0",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "1",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "1",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.5,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "1",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.25,1.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "2",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.125,1.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "6",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.0625,0.875,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "2",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.03125,0.4375,0.5,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "6",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.015625,0.21875,1.25,0.0,0.0,0.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "2",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.007812,0.109375,0.625,0.0,0.0,0.0,1.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "6",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.003906,0.054688,1.3125,0.0,0.0,0.0,0.625,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "10",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.001953,0.027344,0.65625,0.0,0.0,0.0,1.3125,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "9",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.000977,0.013672,0.328125,0.0,0.0,0.0,0.65625,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "10",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.000489,0.006836,0.164062,0.0,0.0,0.0,0.328125,0.0,0.0,1.0,0.5,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "9",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.000244,0.003418,0.082031,0.0,0.0,0.0,0.164062,0.0,0.0,0.5,1.25,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "13",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[0.000122,0.001709,0.041016,0.0,0.0,0.0,0.082031,0.0,0.0,1.25,0.625,0.0,0.0,0.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "9",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[6.1e-05,0.000855,0.020508,0.0,0.0,0.0,0.041016,0.0,0.0,0.625,0.3125,0.0,0.0,1.0,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "10",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[3e-05,0.000427,0.010254,0.0,0.0,0.0,0.020508,0.0,0.0,1.3125,0.15625,0.0,0.0,0.5,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "9",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[1.5e-05,0.000214,0.005127,0.0,0.0,0.0,0.010254,0.0,0.0,0.65625,1.078125,0.0,0.0,0.25,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "13",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[8e-06,0.000107,0.002563,0.0,0.0,0.0,0.005127,0.0,0.0,1.328125,0.539062,0.0,0.0,0.125,0.0,0.0]",
+         "lambda": "0.5",
+         "next": "0.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "trace",
+         "alpha": "0.1",
+         "gamma": "1.0",
+         "index": "14",
+         "values": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "traces": "[4e-06,5.3e-05,0.001282,0.0,0.0,0.0,0.002563,0.0,0.0,0.664062,0.269531,0.0,0.0,1.0625,0.0,0.0]",
+         "lambda": "0.5",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V(s) before",
+       "Target",
+       "V(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Gradient Monte Carlo prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Gradient Monte Carlo prediction · episode 1 · γ=0.8, α=0.05",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0787",
+        "0.0144",
+        "0.0755"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0944",
+        "0.0180",
+        "0.0902"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0986",
+        "0.0225",
+        "0.0944"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.1028",
+        "0.0281",
+        "0.0986"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.1217",
+        "0.0352",
+        "0.1155"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.1776",
+        "0.0440",
+        "0.1669"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.1373",
+        "0.0550",
+        "0.1314"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.1936",
+        "0.0687",
+        "0.1836"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.1510",
+        "0.0859",
+        "0.1463"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.2062",
+        "0.1074",
+        "0.1983"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.2683",
+        "0.1342",
+        "0.2543"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.2408",
+        "0.1678",
+        "0.2349"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.2823",
+        "0.2097",
+        "0.2747"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.2459",
+        "0.2621",
+        "0.2472"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.2870",
+        "0.3277",
+        "0.2915"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.2275",
+        "0.4096",
+        "0.2421"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.2314",
+        "0.5120",
+        "0.2606"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.1646",
+        "0.6400",
+        "0.2028"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.1222",
+        "0.8000",
+        "0.1975"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "0.1444"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.078731,0.102456,0.034286,0.049654]",
+         "x": "[1.0,0.0,0.0,0.0]",
+         "tail": "0.018014",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.08255,0.102456,0.035559,0.049654]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "tail": "0.022518",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.086356,0.102456,0.036828,0.049654]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "tail": "0.028147",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.090088,0.102456,0.038072,0.049654]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "tail": "0.035184",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.094415,0.102456,0.040956,0.049654]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "tail": "0.04398",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.101097,0.104683,0.045411,0.051139]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "tail": "0.054976",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.105214,0.104683,0.048156,0.051139]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "tail": "0.068719",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.111458,0.106764,0.052319,0.052527]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "tail": "0.085899",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.114715,0.106764,0.05449,0.052527]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "tail": "0.107374",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.119658,0.108412,0.057785,0.053625]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "tail": "0.134218",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.126361,0.112881,0.062254,0.056604]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "tail": "0.167772",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.130013,0.115315,0.063471,0.057415]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "tail": "0.209715",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.133642,0.117734,0.06589,0.059028]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "tail": "0.262144",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.13283,0.117193,0.065619,0.058848]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "tail": "0.32768",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.130795,0.115158,0.064941,0.05817]",
+         "x": "[1.0,1.0,0.333333,0.333333]",
+         "tail": "0.4096",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.121691,0.109089,0.061906,0.056147]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "tail": "0.512",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.107659,0.099735,0.052552,0.049911]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "tail": "0.64",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.083889,0.083889,0.044629,0.044629]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "tail": "0.8",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.05,0.05,0.033333,0.033333]",
+         "x": "[1.0,1.0,0.333333,0.333333]",
+         "tail": "1.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "gmc",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,1.0,0.666667,0.666667]",
+         "tail": "0.0",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V̂(s) before",
+       "G",
+       "V̂(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Semi-gradient TD(0) prediction",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Semi-gradient TD(0) prediction · episode 1 · γ=0.8, α=0.05",
+      "start": "0",
+      "moves": [
+       [
+        "1 Down",
+        "1",
+        "0",
+        "0",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "1",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "3 Up",
+        "2",
+        "0",
+        "1",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "2",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "6",
+        "0",
+        "2",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "10",
+        "0",
+        "6",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "0 Left",
+        "9",
+        "0",
+        "10",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.0000",
+        "0.0000",
+        "0.0000"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.0000",
+        "1.0000",
+        "0.1444"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.0,0.0]",
+         "xp": "[1.0,0.0,0.333333,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "xp": "[1.0,0.0,0.333333,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "1",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "xp": "[1.0,0.0,0.333333,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.333333,0.0]",
+         "xp": "[1.0,0.0,0.666667,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "xp": "[1.0,0.333333,0.666667,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "xp": "[1.0,0.0,0.666667,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "xp": "[1.0,0.333333,0.666667,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "2",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "xp": "[1.0,0.0,0.666667,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "6",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.0,0.666667,0.0]",
+         "xp": "[1.0,0.333333,0.666667,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.333333,0.666667,0.222222]",
+         "xp": "[1.0,0.666667,0.666667,0.444444]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "xp": "[1.0,0.666667,0.333333,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "xp": "[1.0,0.666667,0.666667,0.444444]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "xp": "[1.0,0.666667,0.333333,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "xp": "[1.0,1.0,0.333333,0.333333]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,1.0,0.333333,0.333333]",
+         "xp": "[1.0,0.666667,0.333333,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "xp": "[1.0,0.666667,0.666667,0.444444]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "xp": "[1.0,0.666667,0.333333,0.222222]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "xp": "[1.0,1.0,0.333333,0.333333]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,1.0,0.333333,0.333333]",
+         "xp": "[1.0,1.0,0.666667,0.666667]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgtd",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[0.0,0.0,0.0,0.0]",
+         "x": "[1.0,1.0,0.666667,0.666667]",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "V̂(s) before",
+       "Target",
+       "V̂(s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Monte Carlo exploring starts",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Monte Carlo exploring starts · episode 987 · γ=0.8",
+      "start": "10",
+      "moves": [
+       [
+        "0 Left",
+        "14",
+        "0",
+        "10",
+        "0.1184",
+        "0.2621",
+        "0.1234"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "14",
+        "0.5228",
+        "0.3277",
+        "0.5221"
+       ],
+       [
+        "2 Right",
+        "13",
+        "0",
+        "13",
+        "0.2512",
+        "0.4096",
+        "0.2519"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "13",
+        "0.2512",
+        "0.5120",
+        "repeated"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.1346",
+        "0.6400",
+        "0.1363"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.2512",
+        "0.8000",
+        "repeated"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.5228",
+        "1.0000",
+        "repeated"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.118409,0.14269,0.169709,0.064977]",
+         "index": "0",
+         "visits": "28",
+         "tail": "0.32768",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.276079,0.522849,0.458226,0.364471]",
+         "index": "1",
+         "visits": "254",
+         "tail": "0.4096",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.007424,0.221459,0.251156,0.077597]",
+         "index": "2",
+         "visits": "208",
+         "tail": "0.512",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.007424,0.221459,0.251156,0.077597]",
+         "index": "2",
+         "visits": "208",
+         "tail": "0.64",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.038677,0.134607,0.046063,0.015604]",
+         "index": "1",
+         "visits": "289",
+         "tail": "0.8",
+         "repeat": false,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.007424,0.221459,0.251156,0.077597]",
+         "index": "2",
+         "visits": "208",
+         "tail": "1.0",
+         "repeat": true,
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "es",
+         "gamma": "0.8",
+         "row": "[0.276079,0.522849,0.458226,0.364471]",
+         "index": "1",
+         "visits": "254",
+         "tail": "0.0",
+         "repeat": true,
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "Q(s,a) before",
+       "G",
+       "Q(s,a) after"
+      ],
+      "reset": {
+       "obs": "10",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "F"
+       }
+      }
+     },
+     {
+      "algorithm": "SARSA",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "SARSA · episode 988 · γ=0.8, α=0.1, ε=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "2 Right",
+        "4",
+        "0",
+        "0",
+        "0.0046",
+        "0.0051",
+        "0.0047"
+       ],
+       [
+        "0 Left",
+        "8",
+        "0",
+        "4",
+        "0.0063",
+        "0.0098",
+        "0.0067"
+       ],
+       [
+        "1 Down",
+        "8",
+        "0",
+        "8",
+        "0.0122",
+        "0.0098",
+        "0.0120"
+       ],
+       [
+        "1 Down",
+        "9",
+        "0",
+        "8",
+        "0.0120",
+        "0.0548",
+        "0.0163"
+       ],
+       [
+        "2 Right",
+        "13",
+        "0",
+        "9",
+        "0.0685",
+        "0.1156",
+        "0.0732"
+       ],
+       [
+        "1 Down",
+        "14",
+        "0",
+        "13",
+        "0.1445",
+        "0.4659",
+        "0.1766"
+       ],
+       [
+        "3 Up",
+        "15",
+        "1",
+        "14",
+        "0.5824",
+        "1.0000",
+        "0.6241"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.004432,0.004538,0.004614,0.004521]",
+         "old": "0.004614",
+         "nextAction": "0.006339",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.006339,0.003897,0.004574,0.002202]",
+         "old": "0.006339",
+         "nextAction": "0.012219",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.006192,0.012219,0.006931,0.011331]",
+         "old": "0.012219",
+         "nextAction": "0.012219",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.006192,0.011975,0.006931,0.011331]",
+         "old": "0.011975",
+         "nextAction": "0.068492",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.014224,0.008729,0.068492,0.00472]",
+         "old": "0.068492",
+         "nextAction": "0.144473",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.0,0.144473,0.003998,0.013568]",
+         "old": "0.144473",
+         "nextAction": "0.582377",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sarsa",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.017439,0.176346,0.116162,0.582377]",
+         "old": "0.582377",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "Q(s,a) before",
+       "Target",
+       "Q(s,a) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Q-learning",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Q-learning · episode 996 · γ=0.8, α=0.1, ε=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "0 Left",
+        "0",
+        "0",
+        "0",
+        "0.0089",
+        "0.0071",
+        "0.0088"
+       ],
+       [
+        "0 Left",
+        "4",
+        "0",
+        "0",
+        "0.0088",
+        "0.0115",
+        "0.0090"
+       ],
+       [
+        "0 Left",
+        "4",
+        "0",
+        "4",
+        "0.0144",
+        "0.0115",
+        "0.0141"
+       ],
+       [
+        "0 Left",
+        "0",
+        "0",
+        "4",
+        "0.0141",
+        "0.0072",
+        "0.0134"
+       ],
+       [
+        "0 Left",
+        "4",
+        "0",
+        "0",
+        "0.0090",
+        "0.0107",
+        "0.0092"
+       ],
+       [
+        "0 Left",
+        "8",
+        "0",
+        "4",
+        "0.0134",
+        "0.0185",
+        "0.0139"
+       ],
+       [
+        "3 Up",
+        "9",
+        "0",
+        "8",
+        "0.0232",
+        "0.0716",
+        "0.0280"
+       ],
+       [
+        "1 Down",
+        "13",
+        "0",
+        "9",
+        "0.0895",
+        "0.0975",
+        "0.0903"
+       ],
+       [
+        "2 Right",
+        "14",
+        "0",
+        "13",
+        "0.1219",
+        "0.2813",
+        "0.1378"
+       ],
+       [
+        "3 Up",
+        "15",
+        "1",
+        "14",
+        "0.3517",
+        "1.0000",
+        "0.4165"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.008937,0.006959,0.00715,0.006364]",
+         "old": "0.008937",
+         "nextQ": "[0.008937,0.006959,0.00715,0.006364]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.008758,0.006959,0.00715,0.006364]",
+         "old": "0.008758",
+         "nextQ": "[0.014396,0.007762,0.006627,0.004738]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.014396,0.007762,0.006627,0.004738]",
+         "old": "0.014396",
+         "nextQ": "[0.014396,0.007762,0.006627,0.004738]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.014108,0.007762,0.006627,0.004738]",
+         "old": "0.014108",
+         "nextQ": "[0.009034,0.006959,0.00715,0.006364]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.009034,0.006959,0.00715,0.006364]",
+         "old": "0.009034",
+         "nextQ": "[0.01342,0.007762,0.006627,0.004738]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "0",
+         "before": "[0.01342,0.007762,0.006627,0.004738]",
+         "old": "0.01342",
+         "nextQ": "[0.010287,0.015949,0.020942,0.023155]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.010287,0.015949,0.020942,0.023155]",
+         "old": "0.023155",
+         "nextQ": "[0.054587,0.089547,0.057704,0.047788]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.054587,0.089547,0.057704,0.047788]",
+         "old": "0.089547",
+         "nextQ": "[0.017856,0.079245,0.121867,0.1001]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.017856,0.079245,0.121867,0.1001]",
+         "old": "0.121867",
+         "nextQ": "[0.071568,0.194081,0.223548,0.351684]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "q",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.071568,0.194081,0.223548,0.351684]",
+         "old": "0.351684",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "Q(s,a) before",
+       "Target",
+       "Q(s,a) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Expected SARSA",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Expected SARSA · episode 994 · γ=0.8, α=0.1, ε=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "2 Right",
+        "0",
+        "0",
+        "0",
+        "0.0048",
+        "0.0037",
+        "0.0047"
+       ],
+       [
+        "2 Right",
+        "4",
+        "0",
+        "0",
+        "0.0047",
+        "0.0065",
+        "0.0048"
+       ],
+       [
+        "1 Down",
+        "4",
+        "0",
+        "4",
+        "0.0085",
+        "0.0065",
+        "0.0083"
+       ],
+       [
+        "1 Down",
+        "8",
+        "0",
+        "4",
+        "0.0083",
+        "0.0179",
+        "0.0092"
+       ],
+       [
+        "2 Right",
+        "4",
+        "0",
+        "8",
+        "0.0105",
+        "0.0071",
+        "0.0102"
+       ],
+       [
+        "3 Up",
+        "4",
+        "0",
+        "4",
+        "0.0027",
+        "0.0071",
+        "0.0032"
+       ],
+       [
+        "1 Down",
+        "8",
+        "0",
+        "4",
+        "0.0092",
+        "0.0179",
+        "0.0101"
+       ],
+       [
+        "3 Up",
+        "8",
+        "0",
+        "8",
+        "0.0234",
+        "0.0179",
+        "0.0229"
+       ],
+       [
+        "3 Up",
+        "9",
+        "0",
+        "8",
+        "0.0229",
+        "0.0405",
+        "0.0246"
+       ],
+       [
+        "2 Right",
+        "13",
+        "0",
+        "9",
+        "0.0524",
+        "0.0731",
+        "0.0545"
+       ],
+       [
+        "1 Down",
+        "14",
+        "0",
+        "13",
+        "0.0967",
+        "0.2359",
+        "0.1106"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.3074",
+        "1.0000",
+        "0.3766"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.00372,0.003737,0.004755,0.003561]",
+         "old": "0.004755",
+         "nextQ": "[0.00372,0.003737,0.004755,0.003561]",
+         "pi": "[0.025,0.025,0.925,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.00372,0.003737,0.004653,0.003561]",
+         "old": "0.004653",
+         "nextQ": "[0.00568,0.00848,0.00494,0.00275]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.00568,0.00848,0.00494,0.00275]",
+         "old": "0.00848",
+         "nextQ": "[0.00568,0.00848,0.00494,0.00275]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.00568,0.008286,0.00494,0.00275]",
+         "old": "0.008286",
+         "nextQ": "[0.005194,0.010078,0.01053,0.02345]",
+         "pi": "[0.025,0.025,0.025,0.925]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.005194,0.010078,0.01053,0.02345]",
+         "old": "0.01053",
+         "nextQ": "[0.00568,0.009244,0.00494,0.00275]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.00568,0.009244,0.00494,0.00275]",
+         "old": "0.00275",
+         "nextQ": "[0.00568,0.009244,0.00494,0.00275]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.00568,0.009244,0.00494,0.003186]",
+         "old": "0.009244",
+         "nextQ": "[0.005194,0.010078,0.010188,0.02345]",
+         "pi": "[0.025,0.025,0.025,0.925]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.005194,0.010078,0.010188,0.02345]",
+         "old": "0.02345",
+         "nextQ": "[0.005194,0.010078,0.010188,0.02345]",
+         "pi": "[0.025,0.025,0.025,0.925]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "3",
+         "before": "[0.005194,0.010078,0.010188,0.022891]",
+         "old": "0.022891",
+         "nextQ": "[0.024686,0.029582,0.052442,0.02799]",
+         "pi": "[0.025,0.025,0.925,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "13",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "2",
+         "before": "[0.024686,0.029582,0.052442,0.02799]",
+         "old": "0.052442",
+         "nextQ": "[0.004078,0.096681,0.01612,0.055213]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.004078,0.096681,0.01612,0.055213]",
+         "old": "0.096681",
+         "nextQ": "[0.061215,0.307356,0.108596,0.254028]",
+         "pi": "[0.025,0.925,0.025,0.025]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "expected",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "epsilon": "0.1",
+         "index": "1",
+         "before": "[0.061215,0.307356,0.108596,0.254028]",
+         "old": "0.307356",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "Q(s,a) before",
+       "Target",
+       "Q(s,a) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "Semi-gradient SARSA",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "Semi-gradient SARSA · episode 520 · γ=0.8, α=0.05, ε=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "0 Left",
+        "0",
+        "0",
+        "0",
+        "-0.0007",
+        "-0.0006",
+        "-0.0007"
+       ],
+       [
+        "0 Left",
+        "0",
+        "0",
+        "0",
+        "-0.0007",
+        "-0.0006",
+        "-0.0007"
+       ],
+       [
+        "0 Left",
+        "4",
+        "0",
+        "0",
+        "-0.0007",
+        "-0.0001",
+        "-0.0007"
+       ],
+       [
+        "2 Right",
+        "8",
+        "0",
+        "4",
+        "-0.0001",
+        "0.0007",
+        "-0.0001"
+       ],
+       [
+        "2 Right",
+        "9",
+        "0",
+        "8",
+        "0.0009",
+        "0.0012",
+        "0.0009"
+       ],
+       [
+        "2 Right",
+        "10",
+        "0",
+        "9",
+        "0.0016",
+        "-0.0001",
+        "0.0014"
+       ],
+       [
+        "1 Down",
+        "14",
+        "0",
+        "10",
+        "-0.0001",
+        "0.0087",
+        "0.0008"
+       ],
+       [
+        "3 Up",
+        "15",
+        "1",
+        "14",
+        "0.0109",
+        "1.0000",
+        "0.1538"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000705,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001115,0.002899,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000698,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001115,0.002899,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000691,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001115,0.002899,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.333333,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000662,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001115,0.002899,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.333333,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.666667,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000662,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001075,0.002912,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.666667,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.666667,0.333333,0.222222,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000662,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.001057,0.002924,0.000788,0.00186,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.666667,0.333333,0.222222,0.0,0.0,0.0,0.0]",
+         "xp": "[0.0,0.0,0.0,0.0,1.0,0.666667,0.666667,0.444444,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000662,0.000947,1.4e-05,0.000201,-0.000776,0.001643,-0.000684,6.9e-05,-0.00114,0.002869,0.00076,0.001842,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[0.0,0.0,0.0,0.0,1.0,0.666667,0.666667,0.444444,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]",
+         "xp": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.666667,0.666667]",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "sgs",
+         "alpha": "0.05",
+         "gamma": "0.8",
+         "weights": "[-0.000662,0.000947,1.4e-05,0.000201,-0.000335,0.001937,-0.00039,0.000265,-0.00114,0.002869,0.00076,0.001842,-0.014791,0.018362,-0.006509,0.017502]",
+         "x": "[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.666667,0.666667]",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "Q̂(s,a) before",
+       "Target",
+       "Q̂(s,a) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     },
+     {
+      "algorithm": "REINFORCE",
+      "map": "",
+      "legend": "",
+      "description": "",
+      "signalNames": {
+       "state": "cell",
+       "obs": "obs",
+       "action": "action"
+      },
+      "title": "REINFORCE · episode 1 · γ=0.8, α=0.1",
+      "start": "0",
+      "moves": [
+       [
+        "2 Right",
+        "4",
+        "0",
+        "0",
+        "0.2500",
+        "0.0859",
+        "0.2516"
+       ],
+       [
+        "0 Left",
+        "0",
+        "0",
+        "4",
+        "0.2495",
+        "0.1074",
+        "0.2513"
+       ],
+       [
+        "1 Down",
+        "4",
+        "0",
+        "0",
+        "0.2489",
+        "0.1342",
+        "0.2505"
+       ],
+       [
+        "3 Up",
+        "4",
+        "0",
+        "4",
+        "0.2483",
+        "0.1678",
+        "0.2501"
+       ],
+       [
+        "0 Left",
+        "8",
+        "0",
+        "4",
+        "0.2501",
+        "0.2097",
+        "0.2519"
+       ],
+       [
+        "1 Down",
+        "8",
+        "0",
+        "8",
+        "0.2491",
+        "0.2621",
+        "0.2514"
+       ],
+       [
+        "3 Up",
+        "9",
+        "0",
+        "8",
+        "0.2488",
+        "0.3277",
+        "0.2511"
+       ],
+       [
+        "0 Left",
+        "8",
+        "0",
+        "9",
+        "0.2506",
+        "0.4096",
+        "0.2532"
+       ],
+       [
+        "3 Up",
+        "9",
+        "0",
+        "8",
+        "0.2504",
+        "0.5120",
+        "0.2527"
+       ],
+       [
+        "1 Down",
+        "10",
+        "0",
+        "9",
+        "0.2490",
+        "0.6400",
+        "0.2516"
+       ],
+       [
+        "1 Down",
+        "14",
+        "0",
+        "10",
+        "0.2518",
+        "0.8000",
+        "0.2552"
+       ],
+       [
+        "1 Down",
+        "15",
+        "1",
+        "14",
+        "0.2559",
+        "1.0000",
+        "0.2606"
+       ]
+      ],
+      "frames": [
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]]",
+         "x": "[1.0,0.0,0.0,0.0]",
+         "index": "2",
+         "tail": "0.107374",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "0",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[-0.002147,0.0,0.0,0.0],[-0.002147,0.0,0.0,0.0],[0.006442,0.0,0.0,0.0],[-0.002147,0.0,0.0,0.0]]",
+         "x": "[1.0,0.333333,0.0,0.0]",
+         "index": "0",
+         "tail": "0.134218",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "S",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.0043,0.002149,0.0,0.0],[-0.00429,-0.000714,0.0,0.0],[0.004281,-0.00072,0.0,0.0],[-0.00429,-0.000714,0.0,0.0]]",
+         "x": "[1.0,0.0,0.0,0.0]",
+         "index": "1",
+         "tail": "0.167772",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "4",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.002143,0.002149,0.0,0.0],[0.002162,-0.000714,0.0,0.0],[0.002124,-0.00072,0.0,0.0],[-0.006428,-0.000714,0.0,0.0]]",
+         "x": "[1.0,0.333333,0.0,0.0]",
+         "index": "3",
+         "tail": "0.209715",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[-1.1e-05,0.001431,0.0,0.0],[1e-05,-0.001431,0.0,0.0],[-2.8e-05,-0.001437,0.0,0.0],[2.9e-05,0.001438,0.0,0.0]]",
+         "x": "[1.0,0.333333,0.0,0.0]",
+         "index": "0",
+         "tail": "0.262144",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.00643,0.003578,0.0,0.0],[-0.002136,-0.002146,0.0,0.0],[-0.002174,-0.002152,0.0,0.0],[-0.00212,0.000722,0.0,0.0]]",
+         "x": "[1.0,0.666667,0.0,0.0]",
+         "index": "1",
+         "tail": "0.32768",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.004264,0.002134,0.0,0.0],[0.004314,0.002154,0.0,0.0],[-0.004314,-0.003578,0.0,0.0],[-0.004264,-0.000707,0.0,0.0]]",
+         "x": "[1.0,0.666667,0.0,0.0]",
+         "index": "3",
+         "tail": "0.4096",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "8",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.002104,0.000694,0.0,0.0],[0.002154,0.000714,0.0,0.0],[-0.006447,-0.005,0.0,0.0],[0.002189,0.003595,0.0,0.0]]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "index": "0",
+         "tail": "0.512",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "9",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.008541,0.004985,0.002146,0.00143],[1e-06,-0.000721,-0.000718,-0.000478],[-0.008574,-0.006418,-0.000709,-0.000473],[3.2e-05,0.002157,-0.000719,-0.000479]]",
+         "x": "[1.0,0.666667,0.0,0.0]",
+         "index": "3",
+         "tail": "0.64",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "10",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.006368,0.003536,0.002146,0.00143],[-0.002145,-0.002152,-0.000718,-0.000478],[-0.010694,-0.007831,-0.000709,-0.000473],[0.006471,0.00645,-0.000719,-0.000479]]",
+         "x": "[1.0,0.666667,0.333333,0.222222]",
+         "index": "1",
+         "tail": "0.8",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "14",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.0042,0.00209,0.001423,0.000948],[0.004306,0.002149,0.001432,0.000956],[-0.012807,-0.009239,-0.001413,-0.000942],[0.004301,0.005003,-0.001442,-0.000961]]",
+         "x": "[1.0,0.666667,0.666667,0.444444]",
+         "index": "1",
+         "tail": "1.0",
+         "terminal": false
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "F",
+         "[\"done\",\"terminated\",0]": "False",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       },
+       {
+        "obs": "15",
+        "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+        "learning": {
+         "id": "reinforce",
+         "alpha": "0.1",
+         "gamma": "0.8",
+         "theta": "[[0.002038,0.000648,-1.9e-05,-1.3e-05],[0.010733,0.006434,0.005717,0.003813],[-0.014911,-0.010642,-0.002816,-0.001877],[0.00214,0.003562,-0.002883,-0.001921]]",
+         "x": "[1.0,1.0,0.666667,0.666667]",
+         "index": "1",
+         "tail": "0.0",
+         "terminal": true
+        },
+        "values": {
+         "[\"info\",\"tile\",0]": "G",
+         "[\"done\",\"terminated\",0]": "True",
+         "[\"done\",\"truncated\",0]": "False"
+        }
+       }
+      ],
+      "end": "Goal",
+      "columns": [
+       "From s",
+       "π(a|s) before",
+       "G",
+       "π(a|s) after"
+      ],
+      "reset": {
+       "obs": "0",
+       "grid": "SFFF\nFHFH\nFFFH\nHFFG",
+       "values": {
+        "[\"params\",\"LIMIT\",0]": "100",
+        "[\"resetInfo\",\"tile\",0]": "S"
+       }
+      }
+     }
+    ],
+    "runPosition": 0
+   },
+   "uml": [
+    [
+     "SlipperyLake",
+     "class",
+     "cell\nelapsed\nrng",
+     "reset(cell)\nstep(action)",
+     "",
+     "",
+     "algorithms.py"
+    ]
+   ]
+  }
+ ],
+ "views": [
+  {
+   "nodes": [],
+   "edges": []
+  },
+  {
+   "nodes": [],
+   "edges": []
+  },
+  {
+   "nodes": [],
+   "edges": []
+  }
+ ],
+ "notationVersion": 1,
+ "modelVersion": 1,
+ "lakeRevision": 2
 };

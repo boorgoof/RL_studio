@@ -91,7 +91,7 @@ La scheda Policy precede Action e mostra la decisione relativa all’osservazion
 
 ## FrozenLake 4×4
 
-Apri **FrozenLake 4×4 — Python Q-learning** in My projects. Nei blocchi operativi la sezione **Function** indica metodo, file sorgente e risultati. In **Example** seleziona una riga della timeline. Con la matita scegli **Environment view** per quel solo passaggio. **None** rimuove la vista, **Image** carica una foto e **Grid** mostra una griglia modificabile. Per le griglie generiche separa le celle con spazi e le righe con un invio. Puoi usare numeri o etichette. **Edit grid** apre direttamente la modifica. La casella evidenziata dipende da State. La simulazione di riferimento usa ghiaccio senza slittamento, 20 mosse al massimo e 6 mosse nel percorso ottimo e 5.000 episodi di Q-learning con α = 0,5, γ = 0,9 ed ε = 0,3. L’agente conserva la tabella Q tra episodi e durante la valutazione sceglie sempre un massimo. I dati modificabili documentano l’esempio. Il calcolo di riferimento resta fisso. La vista Episode mantiene lo schema generale anche quando è presente un esempio.
+Apri **FrozenLake 4×4 — 14 algorithms** in My projects. Nei blocchi operativi la sezione **Function** indica metodo, file sorgente e risultati. In **Example** seleziona una riga della timeline. Con la matita scegli **Environment view** per quel solo passaggio. **None** rimuove la vista, **Image** carica una foto e **Grid** mostra una griglia modificabile. Per le griglie generiche separa le celle con spazi e le righe con un invio. Puoi usare numeri o etichette. **Edit grid** apre direttamente la modifica. La casella evidenziata dipende da State. Il ghiaccio è scivoloso: ogni mossa segue la direzione scelta o una delle due perpendicolari, con probabilità ⅓ ciascuna, e l’episodio dura al massimo 100 mosse. Ogni pulsante numerato in Example è un algoritmo, da Value iteration a REINFORCE. Apri **Calculation** in una riga per vedere le sostituzioni numeriche. I dati sono modificabili. La vista Episode mantiene lo schema generale anche quando è presente un esempio.
 
 In **Episode timeline** ogni voce di **Other info** ha una colonna dedicata. Scorri orizzontalmente per consultarle mantenendo visibile lo step. Nel diagramma sottostante puoi confrontare fino a cinque passaggi affiancati. Le frecce e il selettore cambiano il passaggio attivo. **Show values** alterna valori registrati e simboli. Le frecce si adattano alle variabili. Il ramo verde mostra le osservazioni, quello rosso reward, T, tr e informazioni aggiuntive. Seleziona un valore per evidenziare la riga dello step senza spostare la pagina. La matita modifica solo i dati dell’esempio. T e tr indicano terminazione e troncatura (1 vero, 0 falso). Il trattino indica un dato assente.
 
@@ -101,7 +101,7 @@ La tabella legge nomi, simboli, descrizioni e dimensioni dal blocco corrisponden
 
 Scegli **Import** accanto a **New example**. Con **Download CSV template** scarichi il modello del tuo ambiente. Seleziona un file CSV o JSON e conferma con **Import**. La prima riga dati è il Reset, con lo stato iniziale e senza azione o reward. Nelle righe successive specifica action. Sono facoltativi state (lo stato dopo l’azione), reward, observation, note e le colonne delle variabili come obs.cell e action.direction. Per aggiungere misure per azione usa **Extra quantities → Add quantity** oppure importa colonne come **measure.Velocità (m/s)** e **measure.Errore (rad)**, vuote al Reset. Nel CSV racchiudi i vettori che contengono virgole tra virgolette. Il JSON accetta una lista di oggetti con gli stessi nomi di colonna e può includere vettori. Sono supportati fino a 500 step più il Reset.
 
-Prova [FrozenLake-fall.csv](../examples/FrozenLake-fall.csv) in FrozenLake. Gli esempi integrati mostrano valutazione, primo traguardo, prima buca e prima troncatura. Usa **Export** per conservare tutto il progetto, comprese le foto. Lo spazio locale dipende dal browser.
+Prova [FrozenLake-fall.csv](../examples/FrozenLake-fall.csv) in FrozenLake. Gli esempi integrati mostrano 14 algoritmi sulla stessa mappa. Usa **Export** per conservare tutto il progetto, comprese le foto. Lo spazio locale dipende dal browser.
 
 ### Quantità nella timeline
 
@@ -119,7 +119,22 @@ In **Example** apri la matita della riga. Clicca un valore per inserire un vetto
 
 Per inserire pedici o apici seleziona il testo e premi **x₂** o **x²**. **Indices** offre singoli caratteri. Le radici, le frazioni e le funzioni avvolgono il testo selezionato. Con **Tab** puoi passare al segnaposto □ successivo. **RL** raccoglie formule come argmax e aggiornamento Q.
 
+### Importare Reset e Step
+
+Apri **Reset** o **Step** e premi **Import** in alto, accanto a **Export**. Puoi importare due tipi di file.
+
+- **Un progetto RL Studio in JSON**. Copia Reset, Step o entrambi dall’ambiente che scegli, con gli input aggiuntivi e le etichette.
+- **Un file di blocchi in JSON o CSV**. Parti dal template [CSV](../templates/reset-step-template.csv) o [JSON](../templates/reset-step-template.json), compilato con l’esempio CartPole, oppure scarica i blocchi dell’ambiente con **Current blocks**. Modifica il file e importalo. I blocchi e i campi assenti restano invariati. Se elenchi le variabili di un blocco, la lista sostituisce quella attuale.
+
+Nel CSV ogni riga è una variabile. La colonna section vale reset o step. La colonna block indica il blocco, per esempio state, observation, action, reward o end. Una riga senza name descrive il blocco intero. Per le reward il peso va in weight. Il JSON conserva anche funzioni, file e riferimenti al codice.
+
+Prima di confermare, la finestra indica se verranno sostituite modifiche a singoli step. Gli esempi registrati non cambiano. **Undo** annulla l’importazione.
+
 ### Diagrammi UML
+
+Trascina un box per spostarlo: le frecce lo seguono e la posizione viene salvata. **Arrange automatically** ripristina la disposizione automatica. Trascina lo sfondo per spostare il diagramma e usa la rotella, o due dita, per ingrandirlo, come in Episode. **Fit to view** lo mostra intero.
+
+In **New diagram → Start from** trovi schemi pronti per Gymnasium (ambiente e wrapper), MuJoCo (ambiente Gymnasium e API Python) e Isaac Lab (manager-based, configurazione e direct). Il colore rosa e le etichette **your class**, **your config** e **your function** indicano ciò che scrivi tu. Gli altri elementi appartengono al framework. **How to read** apre un pannello che spiega chi chiama i metodi e in quale ordine. Ogni schema è modificabile. I nomi dei metodi possono cambiare tra versioni, quindi confrontali con quella che usi.
 
 In **UML**, scegli **New diagram** per iniziare un disegno vuoto o **Import diagram** per aggiungere un file locale fino a 3 MB. Ogni importazione crea un diagramma separato. L’elenco mostra tutti i diagrammi dell’ambiente. La selezione resta salvata alla riapertura. Con la matita accanto al titolo puoi rinominare il diagramma.
 

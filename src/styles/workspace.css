@@ -1143,3 +1143,5 @@ form > .exampleEditor + .actions {
 #accountBar small{display:block;color:#546782;margin-top:4px;line-height:1.45}
 #accountBar .syncError,#status.syncError{color:#ac3041}
 #accountBar [hidden],header[hidden]{display:none}
+#accountBar.storageNote{gap:8px;margin:-22px 0 30px;padding:0;background:none;border:0;border-radius:0;font-size:13px;color:#66758e}
+#accountBar.storageNote::before{content:"";width:6px;height:6px;border-radius:50%;background:#4caf82}

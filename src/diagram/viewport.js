@@ -16,6 +16,8 @@ function showScene(i, preserve = false) {
   paintDiagram();
   renderInspector(preserve);
   document.body.classList.remove("umlPage");
+  $("#importBlocks").hidden = i < 0;
+  $("#importBlocks").innerHTML = icon("Upload") + "Import";
   $("#export").onclick = exportDialog;
   $("#export").title="Export";
   $("#add").innerHTML =

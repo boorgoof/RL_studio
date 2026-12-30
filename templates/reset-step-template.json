@@ -1,0 +1,91 @@
+{
+  "reset": {
+    "configuration": {
+      "description": "Every episode starts near the upright position.",
+      "variables": [
+        {"name": "low", "symbol": "l", "description": "Lower bound of the initial state.", "dim": 1, "value": -0.05},
+        {"name": "high", "symbol": "h", "description": "Upper bound of the initial state.", "dim": 1, "value": 0.05}
+      ]
+    },
+    "parameters": {
+      "description": "Physical constants of the cart and pole.",
+      "variables": [
+        {"name": "force_mag", "symbol": "F", "description": "Force applied to the cart, in newtons.", "dim": 1, "value": 10},
+        {"name": "tau", "symbol": "Δt", "description": "Seconds between two steps.", "dim": 1, "value": 0.02}
+      ]
+    },
+    "reset": {
+      "description": "Samples a new initial state.",
+      "formula": "s₀ ~ U(l, h)",
+      "explanation": "Each of the four values is sampled independently.",
+      "function": "CartPole.reset(seed)",
+      "file": "cartpole.py",
+      "returns": "obs, info"
+    },
+    "state": {
+      "description": "State after the reset.",
+      "variables": [
+        {"name": "state", "symbol": "s₀", "description": "Cart position and velocity, pole angle and angular velocity.", "dim": 4, "value": "U(-0.05, 0.05)"}
+      ]
+    },
+    "observation": {
+      "description": "The first observation the policy receives.",
+      "variables": [
+        {"name": "obs", "symbol": "o₀", "description": "Copy of the initial state.", "dim": 4}
+      ]
+    },
+    "info": {"description": "Empty dictionary at reset."}
+  },
+  "step": {
+    "policy": {
+      "description": "Chooses the push direction from the observation.",
+      "formula": "a = argmaxₐ Q(o, a)",
+      "feedback": "The reward and the new observation improve the next decisions."
+    },
+    "action": {
+      "description": "Direction of the push.",
+      "variables": [
+        {"name": "action", "symbol": "a", "description": "0 pushes left, 1 pushes right.", "dim": 1, "value": "{0, 1}",
+         "source": {"kind": "argument", "owner": "CartPole.step", "access": "action"}}
+      ]
+    },
+    "step": {
+      "description": "Applies the force and advances the physics.",
+      "formula": "s′ = s + Δt · ṡ",
+      "explanation": "Euler integration of the equations of motion.",
+      "function": "CartPole.step(action)",
+      "file": "cartpole.py",
+      "returns": "obs, reward, terminated, truncated, info"
+    },
+    "state": {
+      "description": "State after the action.",
+      "variables": [
+        {"name": "x", "symbol": "x", "description": "Cart position, in meters.", "dim": 1},
+        {"name": "x_dot", "symbol": "ẋ", "description": "Cart velocity.", "dim": 1},
+        {"name": "theta", "symbol": "θ", "description": "Pole angle, in radians.", "dim": 1},
+        {"name": "theta_dot", "symbol": "θ̇", "description": "Pole angular velocity.", "dim": 1}
+      ]
+    },
+    "observation": {
+      "description": "The policy sees the full state.",
+      "variables": [
+        {"name": "obs", "symbol": "o", "description": "x, x_dot, theta, theta_dot", "dim": 4}
+      ]
+    },
+    "reward": {
+      "description": "Rewards every step in which the pole stays up.",
+      "formula": "r = 1",
+      "variables": [
+        {"name": "alive", "symbol": "", "description": "Bonus for each step.", "weight": 1, "formula": "1"}
+      ]
+    },
+    "end": {
+      "description": "The episode ends when the pole falls, the cart leaves the track or time runs out.",
+      "variables": [
+        {"name": "terminated", "symbol": "T", "description": "Pole fallen or cart out of bounds.", "dim": 1, "formula": "|x| > 2.4 or |θ| > 0.2095"},
+        {"name": "truncated", "symbol": "tr", "description": "Time limit reached.", "dim": 1, "formula": "t ≥ 500"}
+      ]
+    },
+    "info": {"description": "Extra data for debugging. Empty here."}
+  }
+}

@@ -39,21 +39,24 @@ const cloud = (() => {
   function accountBar(){
     const bar=$("#accountBar");
     if(!bar)return;
+    if(!configured){
+      bar.className="storageNote";
+      bar.textContent="Saved privately in this browser. Export a project to keep a copy.";
+      return;
+    }
     if(!user){
       bar.innerHTML='<div><strong>Guest workspace</strong><small>Saved in this browser. Export a project to keep a backup.</small></div>';
-      if(configured){
-        bar.insertAdjacentHTML("beforeend",'<button class="outline" id="googleLogin">Sign in with Google</button>');
-        $("#googleLogin").onclick=async()=>{
-          try{
-            $("#googleLogin").disabled=true;
-            const {error}=await startClient().auth.signInWithOAuth({provider:"google",options:{redirectTo}});
-            if(error)throw error;
-          }catch{
-            $("#googleLogin").disabled=false;
-            toast("Could not start Google sign-in. Check the connection and provider settings.");
-          }
-        };
-      }
+      bar.insertAdjacentHTML("beforeend",'<button class="outline" id="googleLogin">Sign in with Google</button>');
+      $("#googleLogin").onclick=async()=>{
+        try{
+          $("#googleLogin").disabled=true;
+          const {error}=await startClient().auth.signInWithOAuth({provider:"google",options:{redirectTo}});
+          if(error)throw error;
+        }catch{
+          $("#googleLogin").disabled=false;
+          toast("Could not start Google sign-in. Check the connection and provider settings.");
+        }
+      };
       return;
     }
     bar.innerHTML=`<div><strong>${esc(user.email||"Google account")}</strong>

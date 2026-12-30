@@ -1,4 +1,4 @@
 [
-  {"name":"Ambiente","type":"classe","attributes":["stato"],"methods":["reset()"]},
-  {"name":"Lago","type":"classe","attributes":["casella"],"methods":["step(azione)"],"parent":"Ambiente","relation":"estende"}
+  {"name":"Env","type":"abstract class","attributes":["action_space","observation_space"],"methods":["reset(*, seed=None, options=None)","step(action)"],"file":"gymnasium/core.py"},
+  {"name":"MyEnv","type":"your class","attributes":["state"],"methods":["reset(*, seed=None, options=None)","step(action)"],"parent":"Env","relation":"extends","file":"my_env.py"}
 ]

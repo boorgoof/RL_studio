@@ -1,4 +1,0 @@
-state,action,reward,observation,info.tile,done.terminated,done.truncated,note
-0,,,0,,,,Posizione iniziale
-4,1 Down,0,4,F,False,False,Passaggio sul ghiaccio
-5,2 Right,0,5,H,True,False,Caduta nella buca

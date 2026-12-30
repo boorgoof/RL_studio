@@ -1,34 +1,34 @@
 # RL Studio
 
-RL Studio è un editor visuale per progettare e capire gli ambienti di reinforcement learning. Permette di seguire un episodio dal reset all’ultimo step e di vedere come le azioni dell’agente cambiano lo stato dell’ambiente.
+RL Studio is a visual editor for designing and understanding reinforcement learning environments. Follow an episode from reset to the last step and see how the agent's actions change the state of the environment.
 
-- **Episode** mostra il flusso tra ambiente e policy.
-- **Reset e Step** descrivono variabili, dimensioni, formule e riferimenti al codice.
-- **Example** affianca allo schema i valori di un episodio e i calcoli dell’algoritmo.
-- **UML** mostra le classi e le loro relazioni.
+- **Episode** shows the flow between environment and policy.
+- **Reset and Step** describe variables, dimensions, formulas and code references.
+- **Example** shows the values of an episode and the algorithm's calculations alongside the diagram.
+- **UML** shows classes and their relationships.
 
-## Per iniziare
+## Getting started
 
-Usa la [versione online](https://boorgoof.github.io/RL_studio/), senza account. Oppure installa la tua copia:
+Use the [online version](https://boorgoof.github.io/RL_studio/), no account needed. Or install your own copy:
 
 ```bash
 git clone https://github.com/boorgoof/RL_studio.git
 ```
 
-Apri `index.html` nel browser: non serve altro. Scegli **FrozenLake** per seguire un episodio di Q-learning, esplora **Go2 Fall Recovery** per un esempio di robotica oppure crea un progetto da zero.
+Open `index.html` in your browser, or run `./run.sh` on Linux and macOS. Nothing else is required. Choose **FrozenLake** to compare 14 algorithms step by step, from value iteration to REINFORCE, explore **Go2 Fall Recovery** for a robotics example, or create a project from scratch.
 
-I progetti restano nel tuo browser. Usa **Export** per salvarne una copia in JSON e **Import** per riaprirla su un altro dispositivo o condividerla.
+Projects stay in your browser. Use **Export** to save a JSON copy and **Import** to open it on another device or share it.
 
-## Cloud facoltativo
+## Optional cloud sync
 
-La versione online non offre account. Nella tua copia puoi attivare il login Google e la sincronizzazione tra dispositivi con un tuo progetto Supabase, seguendo la [guida al cloud](docs/cloud.md). Se apri quella copia ad altre persone, la gestione dei loro dati è a tuo carico.
+The online version does not offer accounts. In your own copy, you can enable Google sign-in and sync across devices with your own Supabase project by following the [cloud guide](docs/cloud.md) (in Italian). If you open that copy to other people, you are responsible for handling their data.
 
-[Guida all’editor](docs/guide.md)
+[Editor guide](docs/guide.md) (in Italian)
 
-## Prima di contribuire
+## Before contributing
 
-Dopo un clone esegui `node scripts/install-hooks.cjs` per attivare il controllo delle credenziali prima del commit. Consulta le [indicazioni di sicurezza](SECURITY.md) prima di configurare il cloud.
+After cloning, run `node scripts/install-hooks.cjs` to check for credentials before each commit. Read the [security notes](SECURITY.md) (in Italian) before setting up the cloud.
 
-## Licenza
+## License
 
-Puoi usare, modificare e ridistribuire RL Studio secondo la [licenza MIT](LICENSE). I componenti di terze parti in `assets/` mantengono le proprie licenze.
+You can use, modify and redistribute RL Studio under the [MIT License](LICENSE). Third-party components in `assets/` keep their own licenses.
