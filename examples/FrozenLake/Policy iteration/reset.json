@@ -1,0 +1,202 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "Starting point of the algorithm.",
+   "variables": [
+    {
+     "name": "values",
+     "symbol": "V₀",
+     "description": "Initial values.",
+     "dim": "16",
+     "value": "0",
+     "source": {
+      "kind": "argument",
+      "owner": "PolicyIteration.start_sweep",
+      "access": "values"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "πₖ",
+     "description": "Current action of each cell. Initially ↑ everywhere.",
+     "dim": "16",
+     "value": "↑",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    }
+   ]
+  },
+  "parameters": {
+   "description": "Constants of the algorithm.",
+   "variables": [
+    {
+     "name": "GAMMA",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.8",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "GAMMA"
+     }
+    }
+   ]
+  },
+  "dataset": {
+   "description": "The model is known: no episodes needed.",
+   "variables": [
+    {
+     "name": "GRID",
+     "symbol": "M",
+     "description": "S start, F ice, H hole, G goal. Cells numbered row by row from 0 to 15.",
+     "dim": "16",
+     "value": "SFFF\nFHFH\nFFFH\nHFFG",
+     "source": {
+      "kind": "constant",
+      "owner": "solve.py",
+      "access": "GRID"
+     }
+    },
+    {
+     "name": "TURNS",
+     "symbol": "U",
+     "description": "Possible slips relative to the action, each with probability ⅓.",
+     "dim": "3",
+     "value": "(−1, 0, 1)",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "TURNS"
+     }
+    }
+   ]
+  },
+  "reset": {
+   "description": "Clears the values, sets every action to ↑ and points to the first cell. Then evaluates the initial policy.",
+   "formula": "V₀ = 0 ;  π₀ = ↑ ;  k = 0",
+   "function": "Planner.reset()",
+   "file": "algorithms.py",
+   "returns": "obs, info",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "PolicyIteration.start_sweep(values)",
+     "purpose": "Prepares the tables for the sweep."
+    }
+   ]
+  },
+  "state": {
+   "description": "State of the algorithm, not of a player. One step processes one cell.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "s",
+     "description": "Last cell processed. H and G stay at 0.",
+     "dim": "1",
+     "value": "11 free cells",
+     "source": {
+      "kind": "local",
+      "owner": "Planner.step",
+      "access": "s"
+     }
+    },
+    {
+     "name": "k",
+     "symbol": "k",
+     "description": "Policy number.",
+     "dim": "1",
+     "value": "0, 1, 2 …",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.k"
+     }
+    },
+    {
+     "name": "v",
+     "symbol": "Vπₖ",
+     "description": "Exact value of policy πₖ, computed before looping over the cells.",
+     "dim": "16",
+     "value": "16 values",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.v"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "πₖ",
+     "description": "Current action of each cell. Initially ↑ everywhere.",
+     "dim": "16",
+     "value": "↑",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    },
+    {
+     "name": "new_pi[s]",
+     "symbol": "πₖ₊₁(s)",
+     "description": "Improved action.",
+     "dim": "1",
+     "value": "{0, 1, 2, 3}",
+     "formula": "argmaxₐ Q(s, a)",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.new_pi[s]"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "No agent is observing: this is the next cell to process.",
+   "function": "Planner.observe()",
+   "file": "algorithms.py",
+   "returns": "FREE[index]",
+   "variables": [
+    {
+     "name": "next_s",
+     "symbol": "oₜ",
+     "description": "The 11 free cells in order, then it starts over from 0.",
+     "dim": "1",
+     "value": "0 … 14, without H",
+     "formula": "FREE[index]",
+     "source": {
+      "kind": "method",
+      "owner": "Planner",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Measure cleared at the start.",
+   "function": "PolicyIteration.info()",
+   "file": "algorithms.py",
+   "returns": "dict",
+   "variables": [
+    {
+     "name": "changed",
+     "symbol": "c",
+     "description": "Cells whose action has changed so far.",
+     "dim": "1",
+     "value": "0 … 11",
+     "formula": "Σₛ 𝟙[πₖ₊₁(s) ≠ πₖ(s)]",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.changed"
+     }
+    }
+   ]
+  }
+ }
+}

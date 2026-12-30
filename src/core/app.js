@@ -22,7 +22,7 @@ let db;
 try {
   db = JSON.parse(localStorage.getItem(key));
 } catch {}
-db ??= { projects: [structuredClone(go2Project)], current: 0 };
+db ??= { projects: [], current: 0 };
 const current = () => db.projects[db.current],
   view = () => current().views[page];
 let page = 0,
@@ -349,7 +349,11 @@ function nameProject(kind){
       const text=$("#name").value.trim();
       if(!text)return;
       if(create)return insertProject(newProjectWithSteps(text,+$("#steps").value));
-      if(kind==="copy")return insertProject({...structuredClone(current()),name:text});
+      if(kind==="copy"){
+        const copy={...structuredClone(current()),name:text};
+        delete copy.example;
+        return insertProject(copy);
+      }
       current().name=text;dlg.close();save();refreshName();
     });
   if(create)$("#template").onchange=()=>{$("#steps").value=$("#template").value===""?20:setup(db.projects[+$("#template").value]).steps};

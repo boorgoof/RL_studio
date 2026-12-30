@@ -141,7 +141,7 @@ function prepareEpisode(e) {
       f[id].formula ||
       f[id].rows.length ||
       f[id].sources?.length ||
-      f[id].name !== slots[id][1]
+      !defaultName(id, f[id].name)
     )
       items.push({
         id,
@@ -367,12 +367,6 @@ function installSamples() {
   db.projects.forEach(upgradeGo2Project);
   for(const p of db.projects)for(const env of p.environments||[])upgradeVariableSources(env.episode);
   for(const project of db.projects)installGo2Variants(project);
-  // Existing libraries keep their earlier FrozenLake project, which may be edited.
-  const revision=frozenLakeProject.lakeRevision;
-  if(db.lakeRevision===revision)return;
-  if(!db.projects.some(p=>p.lakeRevision===revision))
-    db.projects.push(structuredClone(frozenLakeProject));
-  db.lakeRevision=revision;
 }
 
 // Only the original demonstration paths used an implicit map. Never infer a

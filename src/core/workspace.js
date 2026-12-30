@@ -9,19 +9,28 @@ let scene = -1,
   redoStack = [];
 const slots = {
   policy: ["policy", "Policy"],
-  action: ["action", "Azione"],
+  action: ["action", "Action"],
   transition: ["step", "Step"],
   obs: ["obs", "Observation"],
   reward: ["reward", "Reward"],
   done: ["done", "Terminated / truncated"],
   info: ["info", "Info"],
-  state: ["custom", "Stato"],
-  reset: ["reset", "Inizializzazione"],
-  params: ["custom", "Parametri iniziali"],
+  state: ["custom", "State"],
+  reset: ["reset", "Initialization"],
+  params: ["custom", "Initial parameters"],
   dataset: ["custom", "Dataset"],
   simulator: ["step", "Reset"],
-  resetInfo: ["info", "Info reset"],
+  resetInfo: ["info", "Reset info"],
 };
+// Projects saved before the English interface keep the Italian default names.
+const earlierNames = {
+  action: "Azione",
+  state: "Stato",
+  reset: "Inizializzazione",
+  params: "Parametri iniziali",
+  resetInfo: "Info reset",
+};
+const defaultName = (key, name) => name === slots[key][1] || name === earlierNames[key];
 function initialEpisode(p) {
   if (p.episode) return p.episode;
   const items = p.views.flatMap((v) => v.nodes);
@@ -96,16 +105,21 @@ function validEpisode(p) {
     )
   );
 }
+// Every page keeps Import and its main action in the same place.
+function pageActions([title, open], [symbol, label, act]) {
+  $("#import").innerHTML = icon("Upload") + "Import";
+  $("#import").title = title;
+  $("#import").onclick = open;
+  $("#add").innerHTML = icon(symbol) + label;
+  $("#add").title = label;
+  $("#add").onclick = act;
+}
 function home() {
   dlg.close();
   document.body.className = "home";
   $("#status").innerHTML = "";
-  $("#export").innerHTML = icon("Upload") + "Import";
-  $("#export").title = "Import project JSON";
-  $("#export").onclick = () => $("#file").click();
-  $("#add").innerHTML = icon("Plus") + "New project";
-  $("#add").title = "New project";
-  $("#add").onclick = () => nameProject("new");
+  pageActions(["Import project JSON", () => $("#file").click()],
+    ["Plus", "New project", () => nameProject("new")]);
   $("#library").innerHTML =
     '<div class="wrap"><h1>My projects</h1><p>Open an environment to explore and edit its episode.</p><div id="accountBar"></div><div class="gallery">' +
     db.projects
@@ -128,7 +142,7 @@ function home() {
         return `<div class="project"><button onclick="switchProject(${i})"><span class="preview"><svg aria-hidden="true" inert viewBox="0 0 ${preview.w} ${preview.h}">${preview.html}</svg></span><b>${esc(p.name)}</b><small>${[p.environments.length + (p.environments.length === 1 ? " environment" : " environments"), "Max " + ep.steps + " steps", ...dimensions].join("\n")}</small></button>${btn("Ellipsis", "Project options", "options(" + i + ")")}</div>`;
       })
       .join("") +
-    `<button class="create" onclick="nameProject('new')">${icon("Plus")}New project</button></div></div>`;
+    `<button class="create" onclick="nameProject('new')">${icon("Plus")}New project</button></div>${exampleGallery()}</div>`;
   cloud.accountBar();
   save();
 }
@@ -180,7 +194,6 @@ function openStudio() {
   $("#export").onclick = exportDialog;
   $("#export").title = "Export";
   $("#export").innerHTML = icon("Download") + "Export";
-  $("#add").onclick = lengthDialog;
   undoStack = [];
   redoStack = [];
   showScene(-1);

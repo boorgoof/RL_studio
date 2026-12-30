@@ -1,0 +1,62 @@
+[
+ {
+  "name": "plan",
+  "type": "your function",
+  "attributes": "planner",
+  "methods": "plan(planner)",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "Planner",
+  "type": "your class",
+  "attributes": "states, model\nk, index\npolicy",
+  "methods": "reset()\nobserve()\nstep()\nrecord(s, q, action)",
+  "parent": "plan",
+  "relation": "uses",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "ValueIteration",
+  "type": "your class",
+  "attributes": "v, new_v\ndelta",
+  "methods": "start_sweep(values)\nwrite(s, q, action)\nfinish_sweep()\ninfo()",
+  "parent": "Planner",
+  "relation": "extends",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "action_values",
+  "type": "your function",
+  "attributes": "outcomes, values, gamma",
+  "methods": "action_values(outcomes, values, gamma)",
+  "parent": "Planner",
+  "relation": "1. backup",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "argmax",
+  "type": "your function",
+  "attributes": "q, current",
+  "methods": "argmax(q, current)",
+  "parent": "Planner",
+  "relation": "2. choice",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "CartPole",
+  "type": "your class",
+  "attributes": "GAMMA\nTOLERANCE\nPLANNED",
+  "methods": "make()\nmodel(state)",
+  "parent": "Planner",
+  "relation": "problem",
+  "file": "cartpole.py"
+ },
+ {
+  "name": "CartPoleEnv",
+  "type": "class",
+  "methods": "step(action)",
+  "parent": "CartPole",
+  "relation": "simulates",
+  "file": "gymnasium/envs/classic_control/cartpole.py"
+ }
+]

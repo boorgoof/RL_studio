@@ -222,6 +222,10 @@ const bindingKinds={
   dataset:["Dataset field","Dataset","data['height']","Loaded from a dataset."],
   local:["Local variable","Function or method","row, col","Exists inside the function."]
 };
+// The access comes first, followed by the place that defines it.
+function bindingParts([,owner,access]){
+  return access?[access,owner&&"in "+owner]:[owner,""];
+}
 function attachBinding(row,binding){
   const [type="",owner="",access=""]=binding||[];
   const box=document.createElement("details");
@@ -236,16 +240,26 @@ function attachBinding(row,binding){
   const paints=[...fields].map(input=>codeField(input,"code"));
   function updateSummary(){
     const spec=bindingKinds[select.value],summary=box.querySelector("summary");
-    summary.textContent=spec?spec[0]:"Add variable source";
+    summary.textContent=spec?"":"Add variable source";
     if(!spec)return;
+    const [main,place]=bindingParts([select.value,...[...fields].map(input=>input.value.trim())]);
+    const kind=document.createElement("span");
+    kind.className="sourceKind";
+    kind.textContent=spec[0];
+    summary.append(kind);
     const code=document.createElement("code");
-    eachCodeToken([...fields].map(input=>input.value.trim()).filter(Boolean).join(" → "),"code",(token,color)=>{
+    eachCodeToken(main,"code",(token,color)=>{
       const part=document.createElement("span");
       part.textContent=token;
       if(color)part.style.color=syntaxColors[color];
       code.append(part);
     });
     summary.append(code);
+    if(!place)return;
+    const where=document.createElement("span");
+    where.className="sourceOwner";
+    where.textContent=place;
+    summary.append(where);
   }
   for(const field of fields)field.addEventListener("input",updateSummary);
   select.onchange=()=>{

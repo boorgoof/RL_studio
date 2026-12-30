@@ -79,7 +79,7 @@ function panel(key, i, label, base, paint, input = null) {
   }
   y+=10;
   if (!input && ep().overrides[i+":"+key]) fact("Applies to",locationLabel(key,i));
-  if (!input && n.name !== slots[key][1] && n.name !== types[n.type][0])fact("Subtitle",n.name);
+  if (!input && !defaultName(key,n.name) && n.name !== types[n.type][0])fact("Subtitle",n.name);
   fact(labels.purpose,breakLines(n.desc));
   if(key==="policy")fact(ep().display.feedbackMode==="inference"?"Inference":"Learning feedback",breakLines(n.feedback||""));
   fact("Saved value",n.blockValue);
@@ -281,15 +281,25 @@ function panel(key, i, label, base, paint, input = null) {
       tableRow(row);
       const binding=n.bindings?.[index];
       if(binding){
-        const [type,owner,access]=binding;
-        const label=bindingKinds[type][0];
-        const ref=[owner,access].filter(Boolean).join("  →  ");
-        const parts=lines(ref,w-260,17);
-        html+=`<rect x="24" y="${y}" width="${w-48}" height="${parts.length*24+9}" fill="white" opacity=".63"/>`;
-        html+=textAt(36,y+17,label,accent,16,650,false,"start");
+        const label=bindingKinds[binding[0]][0], [main,place]=bindingParts(binding);
+        ink.font="650 14px Inter,Arial";
+        const pill=ink.measureText(label).width+20;
+        const left=24+widths[0]+12, x=left+pill+10, room=w-36-x;
+        const parts=lines(main,room,17), owner=place?lines(place,room,15):[];
+        ink.font="600 17px Inter,Arial";
+        const end=ink.measureText(parts.at(-1)||"").width+12;
+        ink.font="600 15px Inter,Arial";
+        // Keep the owner on the last line when both fit.
+        const beside=owner.length===1&&end+ink.measureText(owner[0]).width<=room;
+        const height=(parts.length+(beside?0:owner.length))*23+9;
+        html+=`<rect x="24" y="${y}" width="${w-48}" height="${height}" fill="white" opacity=".63"/>`;
+        html+=`<rect x="${left}" y="${y-3}" width="${pill}" height="22" rx="11" fill="${accent}" opacity=".11"/>`;
+        html+=textAt(left+pill/2,y+13,label,accent,14,650);
         for(const [j,line] of parts.entries())
-          html+=textAt(232,y+17+j*24,line,black,17,550,false,"start","code");
-        y+=parts.length*24+9;
+          html+=textAt(x,y+14+j*23,line,black,17,550,false,"start","code");
+        for(const [j,line] of owner.entries())
+          html+=textAt(beside?x+end:x,y+14+(beside?parts.length-1:parts.length+j)*23,line,"#62708a",15,450,false,"start");
+        y+=height;
       }
     }
     y += 6;

@@ -1,0 +1,191 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "Starting point of the algorithm.",
+   "variables": [
+    {
+     "name": "values",
+     "symbol": "V₀",
+     "description": "Initial values.",
+     "dim": "48",
+     "value": "0",
+     "source": {
+      "kind": "argument",
+      "owner": "PolicyIteration.start_sweep",
+      "access": "values"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "πₖ",
+     "description": "Current action of each state. Initially 0 everywhere.",
+     "dim": "48",
+     "value": "0 left",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    }
+   ]
+  },
+  "parameters": {
+   "description": "Constants of the algorithm.",
+   "variables": [
+    {
+     "name": "GAMMA",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.99",
+     "source": {
+      "kind": "constant",
+      "owner": "CartPole",
+      "access": "GAMMA"
+     }
+    }
+   ]
+  },
+  "dataset": {
+   "description": "No episodes needed: the model is used. Estimated model: frequencies from 60000 simulated steps, starting from random states.",
+   "variables": [
+    {
+     "name": "model",
+     "symbol": "P",
+     "description": "Estimated model: frequencies from 60000 simulated steps, starting from random states.",
+     "dim": "48 × 2",
+     "value": "48 × 2 lists",
+     "explanation": "Each element is (probability, next state, reward, terminated).",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.model"
+     }
+    }
+   ]
+  },
+  "reset": {
+   "description": "Clears the values, sets action 0 everywhere and points to the first state. Then evaluates the initial policy.",
+   "formula": "V₀ = 0 ;  π₀ = 0 ;  k = 0",
+   "function": "Planner.reset()",
+   "file": "algorithms.py",
+   "returns": "obs, info",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "PolicyIteration.start_sweep(values)",
+     "purpose": "Prepares the tables for the sweep."
+    }
+   ]
+  },
+  "state": {
+   "description": "State of the algorithm, not of the environment. One step processes one state.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "s",
+     "description": "Last state processed. Cell of angle and angular velocity.",
+     "dim": "1",
+     "value": "48 states",
+     "source": {
+      "kind": "local",
+      "owner": "Planner.step",
+      "access": "s"
+     }
+    },
+    {
+     "name": "k",
+     "symbol": "k",
+     "description": "Policy number.",
+     "dim": "1",
+     "value": "0, 1, 2 …",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.k"
+     }
+    },
+    {
+     "name": "v",
+     "symbol": "Vπₖ",
+     "description": "Value of policy πₖ, computed before looping over the states.",
+     "dim": "48",
+     "value": "48 values",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.v"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "πₖ",
+     "description": "Current action of each state. Initially 0 everywhere.",
+     "dim": "48",
+     "value": "0 left",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    },
+    {
+     "name": "new_pi",
+     "symbol": "πₖ₊₁(s)",
+     "description": "Improved action.",
+     "dim": "1",
+     "value": "0 … 1",
+     "formula": "argmaxₐ Q(s, a)",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.new_pi[s]"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "No agent is observing: this is the next state to process.",
+   "function": "Planner.observe()",
+   "file": "algorithms.py",
+   "returns": "states[index]",
+   "variables": [
+    {
+     "name": "next_s",
+     "symbol": "oₜ",
+     "description": "The 48 non-terminal states in order, then it starts over.",
+     "dim": "1",
+     "value": "0 … 47",
+     "formula": "states[index]",
+     "source": {
+      "kind": "method",
+      "owner": "Planner",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Measure cleared at the start.",
+   "function": "PolicyIteration.info()",
+   "file": "algorithms.py",
+   "returns": "dict",
+   "variables": [
+    {
+     "name": "changed",
+     "symbol": "c",
+     "description": "States whose action has changed so far.",
+     "dim": "1",
+     "value": "0 … 48",
+     "formula": "Σₛ 𝟙[πₖ₊₁(s) ≠ πₖ(s)]",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.changed"
+     }
+    }
+   ]
+  }
+ }
+}

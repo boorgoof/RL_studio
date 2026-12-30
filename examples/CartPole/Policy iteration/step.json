@@ -1,0 +1,244 @@
+{
+ "step": {
+  "policy": {
+   "description": "Compares all actions using the model and picks the best.",
+   "formula": "a* = argmaxₐ Q(s, a)",
+   "explanation": "1. Model: P(s′ | s, a), r. Estimated model: frequencies from 60000 simulated steps, starting from random states.\n2. Q values: Q(s, a) = Σ P(s′ | s, a) [r + γ V(s′)]. A terminal state is worth 0.\n3. Improvement: πₖ₊₁(s) = argmaxₐ Q(s, a). On a tie it keeps the current action.\nEnd of loop: Vπ(s) = Q(s, π(s)). If the policy changed, evaluate() recomputes its value.",
+   "feedback": "The new policy is evaluated once all states have been processed.",
+   "function": "argmax(q, current)",
+   "file": "algorithms.py",
+   "returns": "action",
+   "variables": [
+    {
+     "name": "q",
+     "symbol": "Q(s, ·)",
+     "description": "Value of each action, in the order left, right.",
+     "dim": "2",
+     "value": "2 values",
+     "formula": "Σ P(s′ | s, a) [r + γ V(s′)]",
+     "source": {
+      "kind": "function",
+      "owner": "algorithms.py",
+      "access": "action_values(outcomes, values, gamma)"
+     }
+    },
+    {
+     "name": "policy[s]",
+     "symbol": "πₖ(s)",
+     "description": "Action before the backup. It wins ties.",
+     "dim": "1",
+     "value": "0 … 1",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy[s]"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Function",
+     "name": "action_values(outcomes, values, gamma)",
+     "purpose": "Bellman backup for all actions."
+    }
+   ]
+  },
+  "action": {
+   "description": "The best action. It is not executed in the environment.",
+   "variables": [
+    {
+     "name": "action",
+     "symbol": "a*",
+     "description": "0 left, 1 right.",
+     "dim": "1",
+     "value": "0 … 1",
+     "source": {
+      "kind": "function",
+      "owner": "algorithms.py",
+      "access": "argmax(q, current)"
+     }
+    }
+   ]
+  },
+  "step": {
+   "description": "Writes the backup result and moves to the next state.",
+   "formula": "πₖ₊₁(s) = a*",
+   "explanation": "V does not change while looping over the states.",
+   "function": "Planner.step()",
+   "file": "algorithms.py",
+   "returns": "record, done",
+   "variables": [
+    {
+     "name": "outcomes",
+     "symbol": "|S′|",
+     "description": "Possible outcomes with a*. See them in Calculation.",
+     "dim": "1",
+     "value": "≥ 1",
+     "source": {
+      "kind": "local",
+      "owner": "Planner.record",
+      "access": "outcomes"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "PolicyIteration.write(s, q, action)",
+     "purpose": "Stores the result."
+    },
+    {
+     "kind": "Method",
+     "name": "PolicyIteration.finish_sweep()",
+     "purpose": "Called after the last state."
+    }
+   ]
+  },
+  "state": {
+   "description": "State of the algorithm, not of the environment. One step processes one state.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "s",
+     "description": "Last state processed. Cell of angle and angular velocity.",
+     "dim": "1",
+     "value": "48 states",
+     "source": {
+      "kind": "local",
+      "owner": "Planner.step",
+      "access": "s"
+     }
+    },
+    {
+     "name": "k",
+     "symbol": "k",
+     "description": "Policy number.",
+     "dim": "1",
+     "value": "0, 1, 2 …",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.k"
+     }
+    },
+    {
+     "name": "v",
+     "symbol": "Vπₖ",
+     "description": "Value of policy πₖ, computed before looping over the states.",
+     "dim": "48",
+     "value": "48 values",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.v"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "πₖ",
+     "description": "Current action of each state. Initially 0 everywhere.",
+     "dim": "48",
+     "value": "0 left",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    },
+    {
+     "name": "new_pi",
+     "symbol": "πₖ₊₁(s)",
+     "description": "Improved action.",
+     "dim": "1",
+     "value": "0 … 1",
+     "formula": "argmaxₐ Q(s, a)",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.new_pi[s]"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "No agent is observing: this is the next state to process.",
+   "function": "Planner.observe()",
+   "file": "algorithms.py",
+   "returns": "states[index]",
+   "variables": [
+    {
+     "name": "next_s",
+     "symbol": "oₜ",
+     "description": "The 48 non-terminal states in order, then it starts over.",
+     "dim": "1",
+     "value": "0 … 47",
+     "formula": "states[index]",
+     "source": {
+      "kind": "method",
+      "owner": "Planner",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "reward": {
+   "description": "Expected reward of the best action according to the model, not the reward of an episode.",
+   "formula": "R(s, a*) = Σ P(s′ | s, a*) r",
+   "function": "Planner.record(s, q, action)",
+   "file": "algorithms.py",
+   "returns": "reward",
+   "variables": [
+    {
+     "name": "R",
+     "description": "Expected reward.",
+     "dim": "1",
+     "weight": "1",
+     "formula": "Σ P(s′ | s, a*) r",
+     "source": {
+      "kind": "method",
+      "owner": "Planner",
+      "access": "self.record(s, q, action)"
+     }
+    }
+   ]
+  },
+  "end": {
+   "description": "Stopping condition of the algorithm.",
+   "variables": [
+    {
+     "name": "finished",
+     "symbol": "T",
+     "description": "No action changed: the policy is optimal for the model.",
+     "dim": "1",
+     "value": "c = 0 at the end of the loop",
+     "source": {
+      "kind": "method",
+      "owner": "PolicyIteration",
+      "access": "self.finish_sweep()"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Measures how much the solution changes.",
+   "function": "PolicyIteration.info()",
+   "file": "algorithms.py",
+   "returns": "dict",
+   "variables": [
+    {
+     "name": "changed",
+     "symbol": "c",
+     "description": "States whose action has changed so far.",
+     "dim": "1",
+     "value": "0 … 48",
+     "formula": "Σₛ 𝟙[πₖ₊₁(s) ≠ πₖ(s)]",
+     "source": {
+      "kind": "attribute",
+      "owner": "PolicyIteration",
+      "access": "self.changed"
+     }
+    }
+   ]
+  }
+ }
+}

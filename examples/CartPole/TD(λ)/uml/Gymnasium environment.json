@@ -1,0 +1,54 @@
+[
+ {
+  "name": "Env",
+  "type": "abstract class",
+  "attributes": "action_space\nobservation_space\nnp_random",
+  "methods": "reset(seed, options)\nstep(action)\nrender()\nclose()",
+  "file": "gymnasium/core.py"
+ },
+ {
+  "name": "CartPoleEnv",
+  "type": "class",
+  "attributes": "state[4]\ngravity, masscart, masspole\nlength, force_mag, tau\ntheta_threshold_radians\nx_threshold",
+  "methods": "reset(seed, options)\nstep(action)\nrender()",
+  "parent": "Env",
+  "relation": "extends",
+  "file": "gymnasium/envs/classic_control/cartpole.py"
+ },
+ {
+  "name": "Wrapper",
+  "type": "abstract class",
+  "attributes": "env",
+  "methods": "reset(seed, options)\nstep(action)",
+  "parent": "Env",
+  "relation": "extends",
+  "file": "gymnasium/core.py"
+ },
+ {
+  "name": "PassiveEnvChecker",
+  "type": "class",
+  "attributes": "checked_reset\nchecked_step",
+  "methods": "reset(seed, options)\nstep(action)",
+  "parent": "Wrapper",
+  "relation": "extends",
+  "file": "gymnasium/wrappers/common.py"
+ },
+ {
+  "name": "OrderEnforcing",
+  "type": "class",
+  "attributes": "_has_reset",
+  "methods": "reset(seed, options)\nstep(action)",
+  "parent": "Wrapper",
+  "relation": "extends",
+  "file": "gymnasium/wrappers/common.py"
+ },
+ {
+  "name": "TimeLimit",
+  "type": "class",
+  "attributes": "_max_episode_steps = 500\n_elapsed_steps",
+  "methods": "reset(seed, options)\nstep(action)",
+  "parent": "Wrapper",
+  "relation": "extends",
+  "file": "gymnasium/wrappers/common.py"
+ }
+]

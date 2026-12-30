@@ -1,0 +1,191 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "Starting point of the algorithm.",
+   "variables": [
+    {
+     "name": "values",
+     "symbol": "V₀",
+     "description": "Initial values.",
+     "dim": "48",
+     "value": "0",
+     "source": {
+      "kind": "argument",
+      "owner": "ValueIteration.start_sweep",
+      "access": "values"
+     }
+    },
+    {
+     "name": "policy",
+     "symbol": "π",
+     "description": "Current action of each state. Initially 0 everywhere.",
+     "dim": "48",
+     "value": "0 left",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.policy"
+     }
+    }
+   ]
+  },
+  "parameters": {
+   "description": "Constants of the algorithm.",
+   "variables": [
+    {
+     "name": "GAMMA",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.99",
+     "source": {
+      "kind": "constant",
+      "owner": "CartPole",
+      "access": "GAMMA"
+     }
+    },
+    {
+     "name": "TOLERANCE",
+     "symbol": "θ",
+     "description": "Change below which it stops.",
+     "dim": "1",
+     "value": "1e-06",
+     "source": {
+      "kind": "constant",
+      "owner": "CartPole",
+      "access": "TOLERANCE"
+     }
+    }
+   ]
+  },
+  "dataset": {
+   "description": "No episodes needed: the model is used. Estimated model: frequencies from 60000 simulated steps, starting from random states.",
+   "variables": [
+    {
+     "name": "model",
+     "symbol": "P",
+     "description": "Estimated model: frequencies from 60000 simulated steps, starting from random states.",
+     "dim": "48 × 2",
+     "value": "48 × 2 lists",
+     "explanation": "Each element is (probability, next state, reward, terminated).",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.model"
+     }
+    }
+   ]
+  },
+  "reset": {
+   "description": "Clears the values, sets action 0 everywhere and points to the first state.",
+   "formula": "V₀ = 0 ;  π₀ = 0 ;  k = 0",
+   "function": "Planner.reset()",
+   "file": "algorithms.py",
+   "returns": "obs, info",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "ValueIteration.start_sweep(values)",
+     "purpose": "Prepares the tables for the sweep."
+    }
+   ]
+  },
+  "state": {
+   "description": "State of the algorithm, not of the environment. One step processes one state.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "s",
+     "description": "Last state processed. Cell of angle and angular velocity.",
+     "dim": "1",
+     "value": "48 states",
+     "source": {
+      "kind": "local",
+      "owner": "Planner.step",
+      "access": "s"
+     }
+    },
+    {
+     "name": "k",
+     "symbol": "k",
+     "description": "Sweep number.",
+     "dim": "1",
+     "value": "0, 1, 2 …",
+     "source": {
+      "kind": "attribute",
+      "owner": "Planner",
+      "access": "self.k"
+     }
+    },
+    {
+     "name": "v",
+     "symbol": "Vₖ",
+     "description": "Table from the previous sweep. It does not change during the sweep.",
+     "dim": "48",
+     "value": "48 values",
+     "source": {
+      "kind": "attribute",
+      "owner": "ValueIteration",
+      "access": "self.v"
+     }
+    },
+    {
+     "name": "new_v",
+     "symbol": "Vₖ₊₁(s)",
+     "description": "New value of the state.",
+     "dim": "1",
+     "value": "a number",
+     "formula": "maxₐ Qₖ(s, a)",
+     "source": {
+      "kind": "attribute",
+      "owner": "ValueIteration",
+      "access": "self.new_v[s]"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "No agent is observing: this is the next state to process.",
+   "function": "Planner.observe()",
+   "file": "algorithms.py",
+   "returns": "states[index]",
+   "variables": [
+    {
+     "name": "next_s",
+     "symbol": "oₜ",
+     "description": "The 48 non-terminal states in order, then it starts over.",
+     "dim": "1",
+     "value": "0 … 47",
+     "formula": "states[index]",
+     "source": {
+      "kind": "method",
+      "owner": "Planner",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Measure cleared at the start.",
+   "function": "ValueIteration.info()",
+   "file": "algorithms.py",
+   "returns": "dict",
+   "variables": [
+    {
+     "name": "delta",
+     "symbol": "Δ",
+     "description": "Largest change since the start of the sweep.",
+     "dim": "1",
+     "value": "≥ 0",
+     "formula": "maxₛ |Vₖ₊₁(s) − Vₖ(s)|",
+     "source": {
+      "kind": "attribute",
+      "owner": "ValueIteration",
+      "access": "self.delta"
+     }
+    }
+   ]
+  }
+ }
+}

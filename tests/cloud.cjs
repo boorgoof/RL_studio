@@ -51,7 +51,7 @@ async function browser(server,account){
     window:{addEventListener(){}},location:{protocol:"https:",pathname:"/",hash:"",search:""},
     supabase:{createClient:()=>client},rlCloudConfig:{url:"https://test.supabase.co",publishableKey:"sb_publishable_fake"},
     clearTimeout(){},setTimeout(fn){flush=fn},URL,URLSearchParams,AbortSignal,TextEncoder,structuredClone,
-    go2Project:{name:"Seed"},db:{projects:[],current:0},valid:()=>true,validStudio:()=>true
+    db:{projects:[],current:0},valid:()=>true,validStudio:()=>true
   });
   const api=vm.runInContext(code+"\ncloud",ctx);
   let ready=false;
@@ -79,7 +79,7 @@ async function browser(server,account){
   assert.equal(second.$("#cloudReload").hidden,false);
   assert.equal(JSON.parse(server.get("a").payload).projects[0].name,"New");
   const other=await browser(server,"b");
-  assert.equal(other.ctx.db.projects[0].name,"Seed");
+  assert.equal(other.ctx.db.projects.length,0);
   server.offline=true;
   await other.save("B");
   assert.equal(other.$("#syncRetry").hidden,false);

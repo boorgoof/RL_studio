@@ -11,7 +11,7 @@ const cloud = (() => {
   const tooLarge=payload=>new TextEncoder().encode(payload).length>maxBytes;
   let message="", failure=false;
   const draftKey=()=>authKey+"-draft-"+user.id;
-  const fresh=()=>({projects:[structuredClone(go2Project)],current:0});
+  const fresh=()=>({projects:[],current:0});
 
   function startClient(){
     if(!client)client=supabase.createClient(url,publishableKey,{auth:{

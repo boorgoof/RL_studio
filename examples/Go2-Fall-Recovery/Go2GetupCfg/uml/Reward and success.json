@@ -1,0 +1,88 @@
+[
+ {
+  "name": "GetupRewardsCfg",
+  "type": "configuration",
+  "attributes": "10 weighted terms",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "upright",
+  "type": "function",
+  "attributes": "weight 1",
+  "methods": "upright(env)",
+  "parent": "GetupRewardsCfg",
+  "relation": "bonus",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "height_progress",
+  "type": "function",
+  "attributes": "weight 1",
+  "methods": "height_progress(env, h_low, h_high)",
+  "parent": "GetupRewardsCfg",
+  "relation": "bonus",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "posture_when_upright",
+  "type": "function",
+  "attributes": "weight 0.5",
+  "methods": "posture_when_upright(env, std)",
+  "parent": "GetupRewardsCfg",
+  "relation": "bonus",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "standing_bonus",
+  "type": "function",
+  "attributes": "weight 2",
+  "methods": "standing_bonus(env, feet_cfg)",
+  "parent": "GetupRewardsCfg",
+  "relation": "bonus",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "isaaclab.envs.mdp",
+  "type": "file",
+  "attributes": "4 penalties",
+  "methods": "joint_torques_l2(env)\njoint_acc_l2(env)\naction_rate_l2(env)\njoint_pos_limits(env)",
+  "parent": "GetupRewardsCfg",
+  "relation": "standard penalties",
+  "file": "isaaclab/envs/mdp/rewards.py"
+ },
+ {
+  "name": "task penalties",
+  "type": "function",
+  "attributes": "2 penalties",
+  "methods": "joint_speed_over_limit(env)\nimpact(env, sensor_cfg, threshold)",
+  "parent": "GetupRewardsCfg",
+  "relation": "penalty",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "is_standing",
+  "type": "function",
+  "attributes": "height, gravity, feet\nbase velocity",
+  "methods": "is_standing(env, feet_cfg)",
+  "parent": "standing_bonus",
+  "relation": "calls",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "standing_mask",
+  "type": "function",
+  "attributes": "crit",
+  "methods": "standing_mask(…)",
+  "parent": "is_standing",
+  "relation": "calls",
+  "file": "getup/success.py"
+ },
+ {
+  "name": "task.yaml",
+  "type": "data",
+  "attributes": "standing: thresholds\nhold_s, episode_s",
+  "parent": "standing_mask",
+  "relation": "thresholds read by",
+  "file": "configs/task.yaml"
+ }
+]

@@ -1,0 +1,358 @@
+{
+ "step": {
+  "policy": {
+   "description": "Policy gradient: the policy is a linear softmax and is updated directly, without estimating values.",
+   "formula": "aₜ ~ π(· | sₜ)",
+   "explanation": "1. Return: Gₜ = rₜ₊₁ + γ Gₜ₊₁. Computed backwards. After the last step G = 0.\n2. Gradient: ∇ log π = (1ₐ − π(· | s)) x(s)ᵀ. Increases the preference for a, lowers the others.\n3. Update: θ ← θ + α γᵗ Gₜ ∇ log π. From the first step to the last, with θ already updated.\nWithout reward: G = 0. An episode that ends in a hole leaves θ unchanged.",
+   "feedback": "Rewards, states and actions are stored. θ changes only once the episode is over, from the first step to the last.",
+   "function": "Reinforce.choose(obs)",
+   "file": "algorithms.py",
+   "returns": "action, choice",
+   "variables": [
+    {
+     "name": "x(s)",
+     "symbol": "x(s)",
+     "description": "Cell features, with r = row/3 and c = column/3.",
+     "dim": "4",
+     "value": "[1, r, c, rc]",
+     "source": {
+      "kind": "function",
+      "owner": "algorithms.py",
+      "access": "features(obs)"
+     }
+    },
+    {
+     "name": "theta",
+     "symbol": "θ",
+     "description": "One row of weights per action, initially 0.",
+     "dim": "4 × 4",
+     "value": "0",
+     "source": {
+      "kind": "attribute",
+      "owner": "Reinforce",
+      "access": "self.theta"
+     }
+    },
+    {
+     "name": "pi",
+     "symbol": "π(· | s)",
+     "description": "With θ = 0 all actions are equally likely.",
+     "dim": "4",
+     "value": "4 probabilities",
+     "formula": "softmax(θ x(s))",
+     "source": {
+      "kind": "method",
+      "owner": "Reinforce",
+      "access": "self.pi(obs)"
+     }
+    },
+    {
+     "name": "ALPHA",
+     "symbol": "α",
+     "description": "Fraction of the error applied to the estimate.",
+     "dim": "1",
+     "value": "0.1",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "ALPHA"
+     }
+    },
+    {
+     "name": "GAMMA",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.8",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "GAMMA"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "Reinforce.learn(steps)",
+     "purpose": "Called by play() once the episode is over."
+    }
+   ]
+  },
+  "action": {
+   "description": "The requested direction. The ice may turn it by 90°.",
+   "variables": [
+    {
+     "name": "action",
+     "symbol": "aₜ",
+     "description": "0 left, 1 down, 2 right, 3 up.",
+     "dim": "1",
+     "value": "{0, 1, 2, 3}",
+     "source": {
+      "kind": "argument",
+      "owner": "SlipperyLake.step",
+      "access": "action"
+     }
+    }
+   ]
+  },
+  "step": {
+   "description": "Draws the slip, computes the actual direction and moves the player. Against an edge the position does not change, but the move counts.",
+   "formula": "s′ = 4(i + Δi) + (j + Δj)",
+   "explanation": "Holds inside the edges. Otherwise s′ = s. Hence P(s′ | s, a) = ⅓ for each slip.",
+   "function": "SlipperyLake.step(action)",
+   "file": "algorithms.py",
+   "returns": "obs, reward, terminated, truncated, info",
+   "variables": [
+    {
+     "name": "row, col",
+     "symbol": "(i, j)",
+     "description": "Starting row and column.",
+     "dim": "2",
+     "value": "0 … 3",
+     "formula": "divmod(s, 4)",
+     "source": {
+      "kind": "local",
+      "owner": "move",
+      "access": "row, col"
+     }
+    },
+    {
+     "name": "turn",
+     "symbol": "u",
+     "description": "Slip drawn uniformly.",
+     "dim": "1",
+     "value": "{−1, 0, 1}",
+     "formula": "uniform over U",
+     "source": {
+      "kind": "local",
+      "owner": "SlipperyLake.step",
+      "access": "turn"
+     }
+    },
+    {
+     "name": "direction",
+     "symbol": "d",
+     "description": "Actual direction.",
+     "dim": "1",
+     "value": "{0, 1, 2, 3}",
+     "formula": "(a + u) mod 4",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.direction"
+     }
+    },
+    {
+     "name": "dr, dc",
+     "symbol": "(Δi, Δj)",
+     "description": "Displacement applied.",
+     "dim": "2",
+     "value": "−1, 0, 1",
+     "formula": "Δ[d]",
+     "source": {
+      "kind": "local",
+      "owner": "move",
+      "access": "dr, dc"
+     }
+    },
+    {
+     "name": "GRID",
+     "symbol": "M",
+     "description": "S start, F ice, H hole, G goal. Cells numbered row by row from 0 to 15.",
+     "dim": "16",
+     "value": "SFFF\nFHFH\nFFFH\nHFFG",
+     "source": {
+      "kind": "constant",
+      "owner": "solve.py",
+      "access": "GRID"
+     }
+    },
+    {
+     "name": "TURNS",
+     "symbol": "U",
+     "description": "Possible slips relative to the action, each with probability ⅓.",
+     "dim": "3",
+     "value": "(−1, 0, 1)",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "TURNS"
+     }
+    },
+    {
+     "name": "DELTAS",
+     "symbol": "Δ",
+     "description": "Displacement (row, column) for ← ↓ → ↑.",
+     "dim": "4 × 2",
+     "value": "(0,−1) (1,0) (0,1) (−1,0)",
+     "source": {
+      "kind": "constant",
+      "owner": "solve.py",
+      "access": "DELTAS"
+     }
+    },
+    {
+     "name": "LIMIT",
+     "symbol": "T",
+     "description": "Maximum number of actions.",
+     "dim": "1",
+     "value": "100",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "LIMIT"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Function",
+     "name": "move(cell, direction)",
+     "purpose": "Applies the displacement and checks the edges."
+    },
+    {
+     "kind": "Function",
+     "name": "outcomes(cell, action)",
+     "purpose": "Lists the three equally likely arrival cells."
+    }
+   ]
+  },
+  "state": {
+   "description": "The position determines the dynamics. The counter is only needed for the time limit.",
+   "variables": [
+    {
+     "name": "cell",
+     "symbol": "sₜ",
+     "description": "Occupied cell.",
+     "dim": "1",
+     "value": "0 … 15",
+     "formula": "4i + j",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.cell"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "Actions taken since the reset, including bumps into the edges.",
+     "dim": "1",
+     "value": "0 … 100",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.elapsed"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "The agent sees the cell. It sees neither the counter nor the slip it suffered.",
+   "function": "SlipperyLake.observe()",
+   "file": "algorithms.py",
+   "returns": "cell",
+   "variables": [
+    {
+     "name": "obs",
+     "symbol": "oₜ",
+     "description": "Cell index, used to read the estimates.",
+     "dim": "1",
+     "value": "0 … 15",
+     "formula": "oₜ = sₜ",
+     "source": {
+      "kind": "method",
+      "owner": "SlipperyLake",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "reward": {
+   "description": "Depends only on the arrival cell.",
+   "formula": "⎧ 1   if tile = G\n⎩ 0   otherwise",
+   "explanation": "The hole gives no penalty: it ends the episode and wipes out any future return.",
+   "function": "SlipperyLake.reward(tile)",
+   "file": "algorithms.py",
+   "returns": "0 or 1",
+   "variables": []
+  },
+  "end": {
+   "description": "Either signal ends the episode.",
+   "function": "SlipperyLake.ending(tile)",
+   "file": "algorithms.py",
+   "returns": "terminated, truncated",
+   "variables": [
+    {
+     "name": "terminated",
+     "symbol": "T",
+     "description": "Hole or goal. The value of the next state is 0.",
+     "dim": "1",
+     "value": "tile ∈ {H, G}",
+     "source": {
+      "kind": "local",
+      "owner": "SlipperyLake.ending",
+      "access": "terminated"
+     }
+    },
+    {
+     "name": "truncated",
+     "symbol": "tr",
+     "description": "Time is up. The state is not terminal.",
+     "dim": "1",
+     "value": "elapsed ≥ 100 ∧ ¬T",
+     "source": {
+      "kind": "method",
+      "owner": "SlipperyLake",
+      "access": "self.ending(tile)"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Diagnostic data. The agent does not use it to choose.",
+   "function": "SlipperyLake.info()",
+   "file": "algorithms.py",
+   "returns": "dict(tile, elapsed, direction)",
+   "variables": [
+    {
+     "name": "tile",
+     "symbol": "M[s′]",
+     "description": "Type of the arrival cell.",
+     "dim": "1",
+     "value": "S, F, H, G",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "TILES"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "Actions taken.",
+     "dim": "1",
+     "value": "1 … 100",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.elapsed"
+     }
+    },
+    {
+     "name": "direction",
+     "symbol": "d",
+     "description": "Actual direction, different from a after a slip.",
+     "dim": "1",
+     "value": "{0, 1, 2, 3}",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.direction"
+     }
+    }
+   ]
+  }
+ }
+}

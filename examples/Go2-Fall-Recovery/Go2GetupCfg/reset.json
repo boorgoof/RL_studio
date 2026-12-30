@@ -1,0 +1,396 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "The event manager calls reset_mixed only for robots that have finished their attempt.",
+   "variables": [
+    {
+     "name": "env",
+     "description": "Environment with scene, robot and sensors.",
+     "value": "ManagerBasedRLEnv",
+     "source": {
+      "kind": "argument",
+      "owner": "reset_mixed",
+      "access": "env"
+     }
+    },
+    {
+     "name": "env_ids",
+     "symbol": "I",
+     "description": "Indices of the K robots to reset. The others carry on.",
+     "value": "[K]",
+     "source": {
+      "kind": "argument",
+      "owner": "reset_mixed",
+      "access": "env_ids"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "Go2GetupCfg.__post_init__()",
+     "purpose": "getup/env_cfg.py / events.reset_pose, mode=\"reset\""
+    },
+    {
+     "kind": "Method",
+     "name": "ManagerBasedRLEnv._reset_idx()",
+     "purpose": "isaaclab/envs/manager_based_rl_env.py / applies the events, then resets the managers."
+    }
+   ]
+  },
+  "parameters": {
+   "description": "The first five values act at every reset. Mass and center of mass are sampled only once at startup, for each robot.",
+   "variables": [
+    {
+     "name": "drop_share",
+     "symbol": "p",
+     "description": "Probability of starting in the air instead of on the ground.",
+     "dim": "1",
+     "value": "0.5",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "events.reset_pose.params[\"drop_share\"]"
+     }
+    },
+    {
+     "name": "drop_height",
+     "symbol": "h",
+     "description": "Starting height in the air, uniform.",
+     "dim": "1",
+     "value": "0.35 … 0.60 m",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "events.reset_pose.params[\"drop_height\"]"
+     }
+    },
+    {
+     "name": "joint_offset",
+     "symbol": "Δq",
+     "description": "Joint offset from q₀, within the soft limits. In the air only.",
+     "dim": "12",
+     "value": "±0.8 rad",
+     "source": {
+      "kind": "argument",
+      "owner": "reset_mixed",
+      "access": "joint_offset"
+     }
+    },
+    {
+     "name": "spin",
+     "symbol": "ω",
+     "description": "Initial angular velocity. In the air only.",
+     "dim": "3",
+     "value": "±2 rad/s",
+     "source": {
+      "kind": "argument",
+      "owner": "reset_mixed",
+      "access": "spin"
+     }
+    },
+    {
+     "name": "xy_range",
+     "description": "Displacement in the plane. On the ground only.",
+     "dim": "2",
+     "value": "±0.2 m",
+     "source": {
+      "kind": "argument",
+      "owner": "reset_from_fallen_poses",
+      "access": "xy_range"
+     }
+    },
+    {
+     "name": "add_base_mass",
+     "symbol": "m",
+     "description": "Startup: scales the base mass (6.921 kg), log-uniform.",
+     "dim": "1",
+     "value": "× 0.8 … 1.25",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "events.add_base_mass"
+     }
+    },
+    {
+     "name": "base_com",
+     "description": "Startup: shifts the base center of mass along x, y, z.",
+     "dim": "3",
+     "value": "±5, ±5, ±1 cm",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "events.base_com"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "File",
+     "name": "getup/mdp.py",
+     "purpose": "reset_mixed() and reset_from_fallen_poses() with their default values."
+    },
+    {
+     "kind": "Class",
+     "name": "UnitreeGo2FlatEnvCfg",
+     "purpose": "Provides add_base_mass and base_com, inherited from the walking task."
+    }
+   ]
+  },
+  "dataset": {
+   "description": "N = 11.704 poses of fallen, motionless robots, generated in simulation. The test poses are separate.",
+   "variables": [
+    {
+     "name": "height",
+     "symbol": "h",
+     "description": "Base height [m].",
+     "dim": "1",
+     "value": "[N]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_train.npz",
+      "access": "d[\"height\"]"
+     }
+    },
+    {
+     "name": "quat",
+     "symbol": "Q",
+     "description": "Base orientation [x, y, z, w].",
+     "dim": "4",
+     "value": "[N, 4]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_train.npz",
+      "access": "d[\"quat\"]"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q",
+     "description": "Joint angles [rad].",
+     "dim": "12",
+     "value": "[N, 12]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_train.npz",
+      "access": "d[\"joint_pos\"]"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "External parameter",
+     "name": "configs/task.yaml → datasets.train",
+     "purpose": "Path passed to reset_mixed."
+    },
+    {
+     "kind": "Function",
+     "name": "cmd_synthetic()",
+     "purpose": "scripts/make_fallen_poses.py / drops robots with nearly limp motors and saves the final poses."
+    }
+   ]
+  },
+  "reset": {
+   "description": "1. Samples a pose from the dataset, adds random yaw, an XY displacement and 5 mm of height, with zero velocities.\n2. With probability drop_share it replaces it with a start in the air: uniform orientation on SO(3), random joints and spin.",
+   "formula": "⎧ pose in the air   if u < drop_share\n⎩ dataset pose      otherwise",
+   "explanation": "u ~ U(0, 1), independent for each robot. The falls make the robot visit side poses and rolls, which are missing from the ground poses.",
+   "function": "reset_mixed(env, env_ids, dataset, drop_share, drop_height)",
+   "file": "getup/mdp.py",
+   "returns": "None",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Function",
+     "name": "reset_from_fallen_poses()",
+     "purpose": "getup/mdp.py / step 1, keeps the dataset in env._getup_poses."
+    },
+    {
+     "kind": "Method",
+     "name": "ManagerBasedEnv.reset()",
+     "purpose": "isaaclab/envs/manager_based_env.py / returns observations and extras."
+    }
+   ]
+  },
+  "state": {
+   "description": "37 kinematic quantities per robot. The simulator handles contacts, actuators and counters separately.",
+   "variables": [
+    {
+     "name": "root_pos_w",
+     "symbol": "p",
+     "description": "Base position [m]. The third component is the height.",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_pos_w.torch"
+     }
+    },
+    {
+     "name": "root_quat_w",
+     "symbol": "Q",
+     "description": "Base orientation [x, y, z, w].",
+     "dim": "4",
+     "value": "[B, 4]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_quat_w.torch"
+     }
+    },
+    {
+     "name": "root_lin_vel_w",
+     "symbol": "v",
+     "description": "Base linear velocity [m/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_lin_vel_w.torch"
+     }
+    },
+    {
+     "name": "root_ang_vel_w",
+     "symbol": "ω",
+     "description": "Base angular velocity [rad/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_ang_vel_w.torch"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q",
+     "description": "Measured joint angles [rad].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_pos.torch"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_vel.torch"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Expression",
+     "name": "robot = env.scene[\"robot\"]",
+     "purpose": "Go2 Articulation, in the world frame."
+    },
+    {
+     "kind": "Note",
+     "name": "Joint order",
+     "purpose": "FL, FR, RL, RR. For each leg: hip, thigh, calf."
+    }
+   ]
+  },
+  "observation": {
+   "description": "42 values read from the onboard sensors, with uniform noise. Height and linear velocity are missing: they are not measured on the robot.",
+   "function": "ObservationManager.compute(update_history=True)",
+   "file": "isaaclab/managers/observation_manager.py",
+   "returns": "policy [B, 42], critic [B, 65]",
+   "variables": [
+    {
+     "name": "base_ang_vel",
+     "symbol": "ωᵦ",
+     "description": "Angular velocity in the base frame [rad/s]. Noise ±0.2.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "base_ang_vel(env)"
+     }
+    },
+    {
+     "name": "projected_gravity",
+     "symbol": "gᵦ",
+     "description": "Gravity direction in the base frame. It is [0, 0, −1] when upright. Noise ±0.05.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "projected_gravity(env)"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q − q₀",
+     "description": "Angles relative to the reference pose [rad]. Noise ±0.01.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_pos_rel(env)"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s]. Noise ±1.5.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_vel_rel(env)"
+     }
+    },
+    {
+     "name": "actions",
+     "symbol": "aₜ₋₁",
+     "description": "Last action received by the environment, without noise.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "last_action(env)"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.PolicyCfg",
+     "purpose": "getup/env_cfg.py / order and noise of the signals."
+    },
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.CriticCfg",
+     "purpose": "65 noise-free values: the 42 of the policy, linear velocity (3), height (1) and log(1 + ‖F‖) on 19 bodies."
+    }
+   ]
+  },
+  "info": {
+   "description": "Statistics of the episode that just ended. The policy does not receive them.",
+   "variables": [
+    {
+     "name": "extras[\"log\"]",
+     "description": "Episode_Reward/<term> and Episode_Termination/<term>.",
+     "value": "dict"
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "ManagerBasedRLEnv._reset_idx()",
+     "purpose": "isaaclab/envs/manager_based_rl_env.py"
+    }
+   ]
+  }
+ }
+}

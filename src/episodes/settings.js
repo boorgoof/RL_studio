@@ -3,8 +3,9 @@ function editExample(){
   openEditor("Edit example",`<div class="exampleEditor">
     ${setting("title","Title",r.title,false,120)}
     <div class="runMeta">${algorithmField(r.algorithm)}${setting("end","End reason",r.end,false,90)}</div>
+    ${parameterField(r.parameters)}
     <p id="runError" role="alert"></p></div>`+actions('<button type="button" class="danger" id="clearRun">Delete example</button>'),()=>{
-      const next={...r,title:$("#settitle").value.trim(),algorithm:$("#setalgorithm").value.trim(),end:$("#setend").value.trim()};
+      const next={...r,title:$("#settitle").value.trim(),algorithm:$("#setalgorithm").value.trim(),parameters:$("#setparameters").value.trim(),end:$("#setend").value.trim()};
       const step=Number($(".historyScroll .current")?.dataset.frame||0);
       if(commitRun(next)){closeEditor();renderRun(step)}
     });
@@ -17,11 +18,6 @@ function editExample(){
     ep().run=others.splice(ep().runPosition,1)[0];
     closeEditor();showScene(-2);
   };
-}
-
-function exampleActions(){
-  return btn("Plus","New example","runEditor()",true,"outline") +
-    btn("Upload","Import","runEditor('import')",true,"outline");
 }
 
 function runEditor(mode="new") {
@@ -39,13 +35,14 @@ function runEditor(mode="new") {
     <div class="runMeta">
     ${setting("title","Title (optional)","",false,120)}
     ${algorithmField()}
+    ${parameterField()}
     </div>
     ${importing ? "" : "<p>Start with Reset, then use Add step. Each step uses the variables defined in your environment.</p>"}
     <p id="runError" role="alert"></p></div>`+actions("", importing ? "Import" : "Create example"),()=>{
       const imported=draft?.();
       if(importing&&!imported)return;
       const next={start:"",moves:[],columns:[],frames:[],reset:{},map:"",end:"",legend:"",description:"",
-        title:$("#settitle").value.trim(),algorithm:$("#setalgorithm").value.trim(),...imported};
+        title:$("#settitle").value.trim(),algorithm:$("#setalgorithm").value.trim(),parameters:$("#setparameters").value.trim(),...imported};
       if(!commitRun(next,true))return;
       closeEditor();
       showScene(-2);

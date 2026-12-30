@@ -1,0 +1,53 @@
+[
+ {
+  "name": "train",
+  "type": "your function",
+  "attributes": "problem, key",
+  "methods": "train(problem, key)",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "play",
+  "type": "your function",
+  "attributes": "agent, env",
+  "methods": "play(agent, env)",
+  "parent": "train",
+  "relation": "one episode at a time",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "CartPoleEnv",
+  "type": "class",
+  "methods": "1. reset(seed, options)\n3. step(action)",
+  "parent": "play",
+  "relation": "env",
+  "file": "gymnasium/envs/classic_control/cartpole.py"
+ },
+ {
+  "name": "Agent",
+  "type": "abstract class",
+  "attributes": "problem\nrng",
+  "methods": "begin()\nchoose(obs)",
+  "parent": "play",
+  "relation": "agent",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "TabularControl",
+  "type": "your class",
+  "attributes": "q\nmethod",
+  "methods": "2. choose(obs)\n4. update(obs, a, reward, next_obs, next_a, terminated)\nview()",
+  "parent": "Agent",
+  "relation": "extends",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "CartPole",
+  "type": "your class",
+  "attributes": "GAMMA, ALPHA, EPSILON",
+  "methods": "make()\nindex(obs)\nfeatures(obs)\npolicy(obs)",
+  "parent": "train",
+  "relation": "problem",
+  "file": "cartpole.py"
+ }
+]

@@ -1,0 +1,198 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "Exploring starts: random state in a wider interval than the official one.",
+   "variables": [
+    {
+     "name": "state",
+     "symbol": "s₀",
+     "description": "Initial state, uniform over the interval.",
+     "dim": "4",
+     "value": "x ±1, ẋ ±0,5, θ ±0,2, θ̇ ±1,5",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.state"
+     }
+    }
+   ]
+  },
+  "parameters": {
+   "description": "Physical constants and limits. The reset does not change them.",
+   "variables": [
+    {
+     "name": "gravity",
+     "symbol": "g",
+     "description": "Gravity in m/s².",
+     "dim": "1",
+     "value": "9.8",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.gravity"
+     }
+    },
+    {
+     "name": "total_mass",
+     "symbol": "M",
+     "description": "Cart 1 kg plus pole 0.1 kg.",
+     "dim": "1",
+     "value": "1.1",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.total_mass"
+     }
+    },
+    {
+     "name": "length",
+     "symbol": "l",
+     "description": "Half the pole length, in m.",
+     "dim": "1",
+     "value": "0.5",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.length"
+     }
+    },
+    {
+     "name": "polemass_length",
+     "symbol": "ml",
+     "description": "Pole mass times l.",
+     "dim": "1",
+     "value": "0.05",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.polemass_length"
+     }
+    },
+    {
+     "name": "tau",
+     "symbol": "τ",
+     "description": "Duration of one step, in s.",
+     "dim": "1",
+     "value": "0.02",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.tau"
+     }
+    },
+    {
+     "name": "theta_threshold",
+     "symbol": "θₘ",
+     "description": "Maximum angle: 12° in rad.",
+     "dim": "1",
+     "value": "0.2095",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.theta_threshold_radians"
+     }
+    },
+    {
+     "name": "x_threshold",
+     "symbol": "xₘ",
+     "description": "Maximum distance from the center, in m.",
+     "dim": "1",
+     "value": "2.4",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.x_threshold"
+     }
+    },
+    {
+     "name": "max_episode_steps",
+     "symbol": "T",
+     "description": "Limit registered by Gymnasium for CartPole-v1.",
+     "dim": "1",
+     "value": "500",
+     "source": {
+      "kind": "attribute",
+      "owner": "TimeLimit",
+      "access": "self._max_episode_steps"
+     }
+    }
+   ]
+  },
+  "dataset": {
+   "description": "No external data: the dynamics come from the equations.",
+   "variables": []
+  },
+  "reset": {
+   "description": "Draws the initial state. The agent keeps its estimates from the previous episode.",
+   "formula": "s₀ ~ Uniform",
+   "function": "CartPoleEnv.reset(seed, options)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "obs, info",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "TimeLimit.reset(seed, options)",
+     "purpose": "Resets the step counter."
+    }
+   ]
+  },
+  "state": {
+   "description": "Cart position and velocity, pole angle and angular velocity.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "sₜ",
+     "description": "m, m/s, rad, rad/s.",
+     "dim": "4",
+     "value": "[x, ẋ, θ, θ̇]",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.state"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "Actions taken since the reset. Counted by the TimeLimit wrapper.",
+     "dim": "1",
+     "value": "0 … 500",
+     "source": {
+      "kind": "attribute",
+      "owner": "TimeLimit",
+      "access": "self._elapsed_steps"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "The agent sees the whole state, as float32.",
+   "function": "CartPoleEnv.step(action)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "np.array(state)",
+   "variables": [
+    {
+     "name": "obs",
+     "symbol": "oₜ",
+     "description": "Position, velocity, angle, angular velocity.",
+     "dim": "4",
+     "value": "Box(4)",
+     "formula": "oₜ = float32(sₜ)",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.state"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Empty dictionary.",
+   "function": "CartPoleEnv.reset(seed, options)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "{}",
+   "variables": []
+  }
+ }
+}

@@ -4,7 +4,6 @@ function renderRun(selected) {
   const heading=`<div class="runHeading">
       <h1>Examples</h1>
       <div class="runHistory">
-        ${exampleActions()}
         ${btn("Undo2","Undo","rewind(undoStack,redoStack)")}${btn("Redo2","Redo","rewind(redoStack,undoStack)")}
       </div>
     </div>`;
@@ -37,9 +36,10 @@ function renderRun(selected) {
     }).join("")}</div>
     <div class="activeExample"><div class="exampleTitle"><h2>${esc(r.title||"Example "+(position+1))}</h2>
       ${btn("Pencil","Edit example","editExample()",false,"editExample")}</div>
-      ${r.algorithm?`<span>${esc(r.algorithm)}</span>`:""}
+      ${r.algorithm&&!(r.title||"").startsWith(r.algorithm)?`<span>${esc(r.algorithm)}</span>`:""}
       <span>${lastStep} ${lastStep===1?"step":"steps"}</span>
       ${r.end?`<span>${esc(r.end)}</span>`:""}</div>
+    ${parameterList(r.parameters)}
     ${r.firstStep>1?`<p class="timelineHelp">${esc(r.description)}</p>`:""}
     <div class="runLayout">
       <section class="runCard" id="frameCard"></section>

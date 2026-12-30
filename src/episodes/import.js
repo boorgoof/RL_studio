@@ -102,7 +102,7 @@ function parseRollout(text,json) {
   const columns=keys.map(k=>k==="metric"?"Measurement":k.slice(8).trim());
   if(columns.some(name=>!name))throw Error("Give each measure. column a name.");
   const metadata={};
-  if(json)for(const [name,max] of Object.entries({title:120,algorithm:100,end:90})){
+  if(json)for(const [name,max] of Object.entries({title:120,algorithm:100,parameters:200,end:90})){
     const value=data[0]?.[name];
     if(value===undefined)continue;
     if(typeof value!=="string"||value.length>max)throw Error("Invalid "+name+" on reset.");
@@ -154,7 +154,9 @@ function bindRolloutImport() {
         $("#methodChoice").onchange();
         $("#setalgorithm").value=result.algorithm;
       }
+      if(result.parameters)$("#setparameters").value=result.parameters;
       delete result.title;
+      delete result.parameters;
       delete result.algorithm;
       imported=result;
       if(!$("#settitle").value)$("#settitle").value=file.name.replace(/\.[^.]*$/,"");

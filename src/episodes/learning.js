@@ -4,16 +4,16 @@ const learningMethods={
   sarsa:["SARSA","Q ← Q + α [r + γ Q(s′, a′) − Q]","alpha gamma old nextAction"],
   expected:["Expected SARSA","Q ← Q + α [r + γ Σₐ π(a|s′) Q(s′, a) − Q]","alpha gamma old nextQ pi"],
   td:["TD(0) prediction","V ← V + α [r + γ V(s′) − V]","alpha gamma value next"],
-  trace:["TD(λ) prediction","e ← γλe + 1ₛ  ·  V ← V + αδe","alpha gamma lambda values traces index next"],
+  trace:["TD(λ) prediction","e ← γλe + 1ₛ\nV ← V + αδe","alpha gamma lambda values traces index next"],
   first:["First-visit Monte Carlo prediction","First visit only: V ← V + (G − V) / (N + 1)","gamma value visits tail"],
   every:["Every-visit Monte Carlo prediction","V ← V + (G − V) / (N + 1)","gamma value visits tail"],
-  es:["Monte Carlo exploring starts","Q ← Q + (G − Q) / (N + 1)  ·  π(s) ← argmaxₐ Q(s, a)","gamma row index visits tail"],
-  gmc:["Gradient Monte Carlo prediction","V̂ = wᵀx  ·  w ← w + α (G − V̂) x","alpha gamma weights x tail"],
-  sgtd:["Semi-gradient TD(0) prediction","V̂ = wᵀx  ·  w ← w + α [r + γ wᵀx′ − V̂] x","alpha gamma weights x xp"],
-  sgs:["Semi-gradient SARSA","Q̂ = wᵀx(s,a)  ·  w ← w + α [r + γ wᵀx(s′,a′) − Q̂] x(s,a)","alpha gamma weights x xp"],
-  reinforce:["REINFORCE","π = softmax(θx)  ·  θ ← θ + αγᵗ G (1ₐ − π) xᵀ","alpha gamma theta x index tail"],
-  vi:["Value iteration","Qₖ = Σ P [r + γ Vₖ(s′)]  ·  Vₖ₊₁ = maxₐ Qₖ","gamma model"],
-  policy:["Policy iteration","Vπ ← Σₐ π(a|s) Qπ(s,a)  ·  π′(s) ← argmaxₐ Qπ(s,a)","gamma model pi"]
+  es:["Monte Carlo exploring starts","Q ← Q + (G − Q) / (N + 1)\nπ(s) ← argmaxₐ Q(s, a)","gamma row index visits tail"],
+  gmc:["Gradient Monte Carlo prediction","V̂ = wᵀx\nw ← w + α (G − V̂) x","alpha gamma weights x tail"],
+  sgtd:["Semi-gradient TD(0) prediction","V̂ = wᵀx\nw ← w + α [r + γ wᵀx′ − V̂] x","alpha gamma weights x xp"],
+  sgs:["Semi-gradient SARSA","Q̂ = wᵀx(s,a)\nw ← w + α [r + γ wᵀx(s′,a′) − Q̂] x(s,a)","alpha gamma weights x xp"],
+  reinforce:["REINFORCE","π = softmax(θx)\nθ ← θ + αγᵗ G (1ₐ − π) xᵀ","alpha gamma theta x index tail"],
+  vi:["Value iteration","Qₖ = Σ P [r + γ Vₖ(s′)]\nVₖ₊₁ = maxₐ Qₖ","gamma model"],
+  policy:["Policy iteration","Vπ ← Σₐ π(a|s) Qπ(s,a)\nπ′(s) ← argmaxₐ Qπ(s,a)","gamma model pi"]
 };
 const learningInputs={
   epsilon:["ε   Exploration rate","0.1"],before:["Q(s, ·) before","[0.2,0.4]"],
@@ -33,6 +33,28 @@ function methodId(name){
   const aliases={mc:"first",td:"td",dpvalueiteration:"vi",dppolicyiteration:"policy"};
   return Object.keys(learningMethods).find(id=>norm(learningMethods[id][0])===key)||
     (Object.hasOwn(aliases,key)?aliases[key]:undefined);
+}
+const parameterNames={"γ":"Discount","α":"Learning rate","ε":"Exploration rate","λ":"Trace decay"};
+// "γ=0.8, α=0.1" becomes one cell for each hyperparameter. Decimal commas are kept.
+function parameterList(text){
+  const items=String(text||"").split(/[;\n]|,(?!\d)/).map(v=>v.trim()).filter(Boolean);
+  if(!items.length)return "";
+  return `<dl class="hyperparameters" aria-label="Hyperparameters">${items.map(item=>{
+    const at=item.indexOf("="),key=at<0?item:item.slice(0,at).trim(),value=at<0?"":item.slice(at+1).trim();
+    const name=Object.hasOwn(parameterNames,key)?parameterNames[key]:"";
+    return `<div><dt>${name?esc(name)+" <i>"+esc(key)+"</i>":esc(key)}</dt>${value?`<dd>${esc(value)}</dd>`:""}</div>`;
+  }).join("")}</dl>`;
+}
+function parameterField(value=""){
+  return `<label>Hyperparameters (optional)<input id="setparameters" maxlength="200" placeholder="γ=0.8, α=0.1, ε=0.1" value="${esc(value)}"></label>`;
+}
+// Earlier examples kept the hyperparameters at the end of the title.
+function upgradeRunTitle(run){
+  if(!run||run.parameters!==undefined||typeof run.title!=="string")return;
+  const parts=run.title.split(" · ");
+  if(parts.length<2||!/^[^\s=,]+=[\d.]+(, [^\s=,]+=[\d.]+)*$/.test(parts.at(-1)))return;
+  run.parameters=parts.pop();
+  run.title=parts.join(", ");
 }
 function algorithmField(name=""){
   const id=methodId(name);
@@ -90,7 +112,7 @@ function learningUpdate(id,data,reward,time){
       const q=model.map((outcomes,i)=>{
         check(Array.isArray(outcomes)&&outcomes.length&&outcomes.every(v=>vector(v)&&v.length===3),"Use [probability, reward, next V] for each outcome.");
         probs(outcomes.map(v=>v[0]));
-        return add("Q · action "+i,outcomes.map(([p,r,v])=>p+" × ("+r+" + "+g+" × "+v+")").join(" + "),outcomes.reduce((s,[p,r,v])=>s+p*(r+g*v),0));
+        return add("Q, action "+i,outcomes.map(([p,r,v])=>p+" × ("+r+" + "+g+" × "+v+")").join(" + "),outcomes.reduce((s,[p,r,v])=>s+p*(r+g*v),0));
       });
       if(id==="vi")add("New V","max "+fmt(q),Math.max(...q));
       else {const p=vec("pi");probs(p);add("Policy evaluation",fmt(p)+" · "+fmt(q),dot(p,q))}

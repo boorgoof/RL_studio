@@ -1,0 +1,386 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "The random reset and mass events are disabled. Every policy starts from the same poses.",
+   "variables": [
+    {
+     "name": "events.reset_pose",
+     "description": "No mixed reset.",
+     "value": "None",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupEvalCfg",
+      "access": "events.reset_pose"
+     }
+    },
+    {
+     "name": "events.add_base_mass",
+     "description": "Nominal mass of 6.921 kg.",
+     "value": "None",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupEvalCfg",
+      "access": "events.add_base_mass"
+     }
+    },
+    {
+     "name": "events.base_com",
+     "description": "Nominal center of mass.",
+     "value": "None",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupEvalCfg",
+      "access": "events.base_com"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "Go2GetupEvalCfg.__post_init__()",
+     "purpose": "getup/env_cfg.py"
+    }
+   ]
+  },
+  "parameters": {
+   "description": "One perturbation at a time, defined in configs/benchmark.yaml.",
+   "variables": [
+    {
+     "name": "action_delay_steps",
+     "symbol": "d",
+     "description": "Command delay in steps of 20 ms.",
+     "dim": "1",
+     "value": "0 … 4",
+     "source": {
+      "kind": "external",
+      "owner": "configs/benchmark.yaml",
+      "access": "conditions[].overrides"
+     }
+    },
+    {
+     "name": "friction",
+     "symbol": "μ",
+     "description": "Friction of robot and ground.",
+     "dim": "1",
+     "value": "0.1 … 0.6",
+     "source": {
+      "kind": "external",
+      "owner": "configs/benchmark.yaml",
+      "access": "conditions[].overrides"
+     }
+    },
+    {
+     "name": "base_mass_add",
+     "symbol": "Δm",
+     "description": "Mass added to the base.",
+     "dim": "1",
+     "value": "2 … 12 kg",
+     "source": {
+      "kind": "external",
+      "owner": "configs/benchmark.yaml",
+      "access": "conditions[].overrides"
+     }
+    },
+    {
+     "name": "torque_scale",
+     "symbol": "κ",
+     "description": "Fraction of the available torque.",
+     "dim": "1",
+     "value": "0.4 … 0.9",
+     "source": {
+      "kind": "external",
+      "owner": "configs/benchmark.yaml",
+      "access": "conditions[].overrides"
+     }
+    },
+    {
+     "name": "offset",
+     "description": "Margin on the pose height.",
+     "dim": "1",
+     "value": "0.005 m",
+     "source": {
+      "kind": "local",
+      "owner": "run_episodes",
+      "access": "pos[:, 2]"
+     }
+    },
+    {
+     "name": "velocities",
+     "description": "Base and joints start at rest.",
+     "dim": "18",
+     "value": "0",
+     "source": {
+      "kind": "local",
+      "owner": "run_episodes",
+      "access": "torch.zeros"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Function",
+     "name": "load_conditions()",
+     "purpose": "evaluation/evaluate.py"
+    },
+    {
+     "kind": "File",
+     "name": "evaluation/perturbations.py",
+     "purpose": "Applies the perturbations to the simulator."
+    }
+   ]
+  },
+  "dataset": {
+   "description": "400 poses reserved for evaluation: 200 on the back and 200 on the belly. A second set contains 906 falls of the walking policy.",
+   "variables": [
+    {
+     "name": "height",
+     "symbol": "h",
+     "description": "Base height [m].",
+     "dim": "1",
+     "value": "[N]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_test.npz",
+      "access": "poses[\"height\"]"
+     }
+    },
+    {
+     "name": "quat",
+     "symbol": "Q",
+     "description": "Base orientation [x, y, z, w].",
+     "dim": "4",
+     "value": "[N, 4]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_test.npz",
+      "access": "poses[\"quat\"]"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q",
+     "description": "Joint angles [rad].",
+     "dim": "12",
+     "value": "[N, 12]",
+     "source": {
+      "kind": "dataset",
+      "owner": "fallen_poses_test.npz",
+      "access": "poses[\"joint_pos\"]"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Dataset",
+     "name": "configs/fallen_poses_test.npz",
+     "purpose": "evaluation/evaluate.py / DATASETS[\"test\"]"
+    },
+    {
+     "kind": "Dataset",
+     "name": "configs/fallen_poses_p2.npz",
+     "purpose": "evaluation/evaluate.py / DATASETS[\"p2\"]"
+    }
+   ]
+  },
+  "reset": {
+   "description": "1. Calls env.reset().\n2. Writes each robot’s test pose, with zero velocities.\n3. Resets the action manager.\n4. Recomputes the observations.",
+   "function": "run_episodes(env, wrapped, policy, poses, task, delay=0)",
+   "file": "evaluation/evaluate.py",
+   "returns": "Metrics per robot",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "rob.write_root_pose_to_sim_index()",
+     "purpose": "Writes position and orientation."
+    },
+    {
+     "kind": "Method",
+     "name": "rob.write_joint_position_to_sim_index()",
+     "purpose": "Writes the joint angles."
+    }
+   ]
+  },
+  "state": {
+   "description": "37 kinematic quantities per robot. The simulator handles contacts, actuators and counters separately.",
+   "variables": [
+    {
+     "name": "root_pos_w",
+     "symbol": "p",
+     "description": "Base position [m]. The third component is the height.",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_pos_w.torch"
+     }
+    },
+    {
+     "name": "root_quat_w",
+     "symbol": "Q",
+     "description": "Base orientation [x, y, z, w].",
+     "dim": "4",
+     "value": "[B, 4]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_quat_w.torch"
+     }
+    },
+    {
+     "name": "root_lin_vel_w",
+     "symbol": "v",
+     "description": "Base linear velocity [m/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_lin_vel_w.torch"
+     }
+    },
+    {
+     "name": "root_ang_vel_w",
+     "symbol": "ω",
+     "description": "Base angular velocity [rad/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_ang_vel_w.torch"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q",
+     "description": "Measured joint angles [rad].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_pos.torch"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_vel.torch"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Expression",
+     "name": "robot = env.scene[\"robot\"]",
+     "purpose": "Go2 Articulation, in the world frame."
+    },
+    {
+     "kind": "Note",
+     "name": "Joint order",
+     "purpose": "FL, FR, RL, RR. For each leg: hip, thigh, calf."
+    }
+   ]
+  },
+  "observation": {
+   "description": "42 values read from the onboard sensors, with uniform noise. Height and linear velocity are missing: they are not measured on the robot.",
+   "function": "ObservationManager.compute(update_history=True)",
+   "file": "isaaclab/managers/observation_manager.py",
+   "returns": "policy [B, 42], critic [B, 65]",
+   "variables": [
+    {
+     "name": "base_ang_vel",
+     "symbol": "ωᵦ",
+     "description": "Angular velocity in the base frame [rad/s]. Noise ±0.2.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "base_ang_vel(env)"
+     }
+    },
+    {
+     "name": "projected_gravity",
+     "symbol": "gᵦ",
+     "description": "Gravity direction in the base frame. It is [0, 0, −1] when upright. Noise ±0.05.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "projected_gravity(env)"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q − q₀",
+     "description": "Angles relative to the reference pose [rad]. Noise ±0.01.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_pos_rel(env)"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s]. Noise ±1.5.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_vel_rel(env)"
+     }
+    },
+    {
+     "name": "actions",
+     "symbol": "aₜ₋₁",
+     "description": "Command received by the environment, already delayed if the test calls for it.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "last_action(env)"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.PolicyCfg",
+     "purpose": "getup/env_cfg.py / order and noise of the signals."
+    },
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.CriticCfg",
+     "purpose": "65 noise-free values: the 42 of the policy, linear velocity (3), height (1) and log(1 + ‖F‖) on 19 bodies."
+    }
+   ]
+  },
+  "info": {
+   "description": "Not used: the metrics are collected during the test.",
+   "variables": [
+    {
+     "name": "extras[\"log\"]",
+     "description": "Episode_Reward/<term> and Episode_Termination/<term>.",
+     "value": "dict"
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "ManagerBasedRLEnv._reset_idx()",
+     "purpose": "isaaclab/envs/manager_based_rl_env.py"
+    }
+   ]
+  }
+ }
+}

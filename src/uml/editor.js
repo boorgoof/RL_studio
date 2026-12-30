@@ -29,14 +29,11 @@ function uml(){
   $('#route [title="UML"]').classList.add("active");
   $("#route .stepNav")?.remove();
   if(!$('#route [title="Open step"]'))$('#route [title="Reset"]').insertAdjacentHTML("afterend",stepNavigation(-1));
-  $("#add").innerHTML=icon("Plus")+"New diagram";
-  $("#add").title="New diagram";
-  $("#add").onclick=()=>diagramNameDialog();
+  pageActions(["Import diagram",()=>importDiagram()],["Plus","New diagram",()=>diagramNameDialog()]);
   $("#export").onclick=exportJson;
   $("#export").title="Export project";
   $("#umlPage").innerHTML=`<div class="umlLibrary">
     <div class="umlList"><div class="umlListTitle">Diagrams <span>${list.length}</span></div>
-      ${btn("Upload","Import diagram","importDiagram()",true,"outline")}
       <div class="diagramChoices">${list.map((d,i)=>`<button data-diagram="${i}" aria-pressed="${i===active}">
         ${d.image?`<img alt="" src="${esc(d.image.src)}">`:icon("Network")}
         <span>${esc(d.name)}<small>${d.image?"Image":(d.imported?"Imported, ":"")+d.rows.length+(d.rows.length===1?" element":" elements")}</small></span></button>`).join("")}</div>

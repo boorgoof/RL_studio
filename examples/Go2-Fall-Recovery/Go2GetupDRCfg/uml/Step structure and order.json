@@ -1,0 +1,96 @@
+[
+ {
+  "name": "ManagerBasedRLEnv",
+  "type": "class",
+  "attributes": "cfg\nscene, sim\nepisode_length_buf",
+  "methods": "reset()\nstep(action)\n_reset_idx(env_ids)",
+  "file": "isaaclab/envs/manager_based_rl_env.py"
+ },
+ {
+  "name": "ActionManager",
+  "type": "class",
+  "attributes": "action",
+  "methods": "process_action(action)\napply_action()",
+  "parent": "ManagerBasedRLEnv",
+  "relation": "1. command",
+  "file": "isaaclab/managers/action_manager.py"
+ },
+ {
+  "name": "TerminationManager",
+  "type": "class",
+  "attributes": "terminated\ntime_outs",
+  "methods": "compute()",
+  "parent": "ManagerBasedRLEnv",
+  "relation": "2. episode end",
+  "file": "isaaclab/managers/termination_manager.py"
+ },
+ {
+  "name": "RewardManager",
+  "type": "class",
+  "attributes": "_step_reward",
+  "methods": "compute(dt)",
+  "parent": "ManagerBasedRLEnv",
+  "relation": "3. reward",
+  "file": "isaaclab/managers/reward_manager.py"
+ },
+ {
+  "name": "EventManager",
+  "type": "class",
+  "attributes": "active_terms",
+  "methods": "apply(mode, env_ids)",
+  "parent": "ManagerBasedRLEnv",
+  "relation": "4. reset",
+  "file": "isaaclab/managers/event_manager.py"
+ },
+ {
+  "name": "ObservationManager",
+  "type": "class",
+  "attributes": "policy [B, 42]\ncritic [B, 65]",
+  "methods": "compute(update_history)",
+  "parent": "ManagerBasedRLEnv",
+  "relation": "5. observation",
+  "file": "isaaclab/managers/observation_manager.py"
+ },
+ {
+  "name": "DelayedJointPositionAction",
+  "type": "class",
+  "attributes": "scale = 0.5\noffset = default_joint_pos\ndelay, _hist",
+  "methods": "process_actions(actions)",
+  "parent": "ActionManager",
+  "relation": "joint_pos term",
+  "file": "getup/actions.py"
+ },
+ {
+  "name": "GetupTerminationsCfg",
+  "type": "configuration",
+  "attributes": "time_out\ninvalid",
+  "parent": "TerminationManager",
+  "relation": "configures",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "GetupRewardsCfg",
+  "type": "configuration",
+  "attributes": "4 bonuses\n6 penalties",
+  "parent": "RewardManager",
+  "relation": "configures",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "reset_mixed",
+  "type": "function",
+  "attributes": "dataset\ndrop_share, drop_height",
+  "methods": "reset_from_fallen_poses()",
+  "parent": "EventManager",
+  "relation": "reset_pose event",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "GetupObservationsCfg",
+  "type": "configuration",
+  "attributes": "PolicyCfg\nCriticCfg",
+  "parent": "ObservationManager",
+  "relation": "configures",
+  "file": "getup/env_cfg.py"
+ }
+]

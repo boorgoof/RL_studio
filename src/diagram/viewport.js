@@ -16,17 +16,14 @@ function showScene(i, preserve = false) {
   paintDiagram();
   renderInspector(preserve);
   document.body.classList.remove("umlPage");
-  $("#importBlocks").hidden = i < 0;
-  $("#importBlocks").innerHTML = icon("Upload") + "Import";
+  if (i === -2)
+    pageActions(["Import example", () => runEditor("import")],
+      ["Plus", "New example", () => runEditor()]);
+  else
+    pageActions(["Import Reset and Step", importBlocksDialog],
+      ["Pencil", "Manage steps", lengthDialog]);
   $("#export").onclick = exportDialog;
   $("#export").title="Export";
-  $("#add").innerHTML =
-    icon("Pencil") +
-    "Manage steps (" +
-    ep().steps +
-    ")";
-  $("#add").title = "Manage steps";
-  $("#add").onclick = lengthDialog;
   $("#route").innerHTML =
     btn("Workflow", "Episode", "showScene(-1)", true, i === -1 ? "active" : "") +
     btn("RotateCcw", "Reset", "showScene(0)", true, i === 0 ? "active" : "") +
@@ -42,7 +39,7 @@ function showScene(i, preserve = false) {
     btn("Redo2", "Redo", "rewind(redoStack,undoStack)") +
     (i >= 0
       ? btn("PanelLeft", "Edit diagram", "toggleInspector()", true)
-      : ep().run ? "" : exampleActions()) +
+      : ep().run ? "" : btn("Plus", "New example", "runEditor()", true, "outline")) +
     "<i></i>" +
     btn("Minus", "Zoom out", "magnify(.8)") +
     '<button id="ratio" onclick="magnify(1/position.k)"></button>' +

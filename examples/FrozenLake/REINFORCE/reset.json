@@ -1,0 +1,176 @@
+{
+ "reset": {
+  "configuration": {
+   "description": "Every episode starts from cell S.",
+   "variables": [
+    {
+     "name": "cell",
+     "symbol": "s₀",
+     "description": "Initial cell passed to the reset.",
+     "dim": "1",
+     "value": "0",
+     "source": {
+      "kind": "argument",
+      "owner": "SlipperyLake.reset",
+      "access": "cell"
+     }
+    }
+   ]
+  },
+  "parameters": {
+   "description": "Set when the environment is created. The reset does not change them.",
+   "variables": [
+    {
+     "name": "rng",
+     "symbol": "ω",
+     "description": "Random generator. It is not restarted between episodes.",
+     "value": "seed 42",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.rng"
+     }
+    },
+    {
+     "name": "LIMIT",
+     "symbol": "T",
+     "description": "Maximum number of actions per episode.",
+     "dim": "1",
+     "value": "100",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "LIMIT"
+     }
+    }
+   ]
+  },
+  "dataset": {
+   "description": "Constant map, used at reset to read the cell type.",
+   "variables": [
+    {
+     "name": "GRID",
+     "symbol": "M",
+     "description": "S start, F ice, H hole, G goal. Cells numbered row by row from 0 to 15.",
+     "dim": "16",
+     "value": "SFFF\nFHFH\nFFFH\nHFFG",
+     "source": {
+      "kind": "constant",
+      "owner": "solve.py",
+      "access": "GRID"
+     }
+    }
+   ]
+  },
+  "reset": {
+   "description": "Places the player, clears the counter and forgets the last direction. The agent keeps its estimates from the previous episode.",
+   "formula": "s₀ = cell ;  t = 0 ;  d = None",
+   "function": "SlipperyLake.reset(cell)",
+   "file": "algorithms.py",
+   "returns": "obs, info",
+   "variables": [],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "Agent.begin()",
+     "purpose": "Called by play() together with the reset. Only TD(λ) uses it, to clear the traces."
+    }
+   ]
+  },
+  "state": {
+   "description": "The position determines the dynamics. The counter is only needed for the time limit.",
+   "variables": [
+    {
+     "name": "cell",
+     "symbol": "sₜ",
+     "description": "Occupied cell.",
+     "dim": "1",
+     "value": "0 … 15",
+     "formula": "4i + j",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.cell"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "Actions taken since the reset, including bumps into the edges.",
+     "dim": "1",
+     "value": "0 … 100",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.elapsed"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "The agent sees the cell. It sees neither the counter nor the slip it suffered.",
+   "function": "SlipperyLake.observe()",
+   "file": "algorithms.py",
+   "returns": "cell",
+   "variables": [
+    {
+     "name": "obs",
+     "symbol": "oₜ",
+     "description": "Cell index, used to read the estimates.",
+     "dim": "1",
+     "value": "0 … 15",
+     "formula": "oₜ = sₜ",
+     "source": {
+      "kind": "method",
+      "owner": "SlipperyLake",
+      "access": "self.observe()"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Same fields as in Step.",
+   "function": "SlipperyLake.info()",
+   "file": "algorithms.py",
+   "returns": "dict(tile, elapsed, direction)",
+   "variables": [
+    {
+     "name": "tile",
+     "symbol": "M[s₀]",
+     "description": "Type of the initial cell.",
+     "dim": "1",
+     "value": "S",
+     "source": {
+      "kind": "constant",
+      "owner": "algorithms.py",
+      "access": "TILES"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "No action taken.",
+     "dim": "1",
+     "value": "0",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.elapsed"
+     }
+    },
+    {
+     "name": "direction",
+     "symbol": "d",
+     "description": "No direction before the first step.",
+     "dim": "1",
+     "value": "None",
+     "source": {
+      "kind": "attribute",
+      "owner": "SlipperyLake",
+      "access": "self.direction"
+     }
+    }
+   ]
+  }
+ }
+}

@@ -15,19 +15,21 @@ Use the [online version](https://boorgoof.github.io/RL_studio/), no account need
 git clone https://github.com/boorgoof/RL_studio.git
 ```
 
-Open `index.html` in your browser, or run `./run.sh` on Linux and macOS. Nothing else is required. Choose **FrozenLake** to compare 14 algorithms step by step, from value iteration to REINFORCE, explore **Go2 Fall Recovery** for a robotics example, or create a project from scratch.
+Open `index.html` in your browser, or run `./run.sh` on Linux and macOS. Nothing else is required. The home page offers three examples: FrozenLake and CartPole, each with 14 algorithms from value iteration to REINFORCE, and Go2 Fall Recovery for robotics. Open one, or create a project from scratch.
+
+The example files are in [`examples/`](examples/). After changing them, run `node scripts/examples.cjs` to update the copies used by the site.
 
 Projects stay in your browser. Use **Export** to save a JSON copy and **Import** to open it on another device or share it.
 
 ## Optional cloud sync
 
-The online version does not offer accounts. In your own copy, you can enable Google sign-in and sync across devices with your own Supabase project by following the [cloud guide](docs/cloud.md) (in Italian). If you open that copy to other people, you are responsible for handling their data.
+The online version does not offer accounts. In your own copy, you can enable Google sign-in and sync across devices with your own Supabase project by following the [cloud guide](docs/cloud.md). If you open that copy to other people, you are responsible for handling their data.
 
-[Editor guide](docs/guide.md) (in Italian)
+[Editor guide](docs/guide.md)
 
 ## Before contributing
 
-After cloning, run `node scripts/install-hooks.cjs` to check for credentials before each commit. Read the [security notes](SECURITY.md) (in Italian) before setting up the cloud.
+After cloning, run `node scripts/install-hooks.cjs` to check for credentials before each commit. Read the [security notes](SECURITY.md) before setting up the cloud.
 
 ## License
 

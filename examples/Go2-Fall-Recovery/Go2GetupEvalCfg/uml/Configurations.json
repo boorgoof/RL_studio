@@ -1,0 +1,61 @@
+[
+ {
+  "name": "UnitreeGo2FlatEnvCfg",
+  "type": "configuration",
+  "attributes": "scene, robot, motors\nadd_base_mass, base_com",
+  "file": "isaaclab_tasks / velocity / go2 / flat_env_cfg.py"
+ },
+ {
+  "name": "Go2SettleCfg",
+  "type": "configuration",
+  "attributes": "limp = True",
+  "methods": "__post_init__()",
+  "parent": "UnitreeGo2FlatEnvCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "Go2GetupCfg",
+  "type": "configuration",
+  "attributes": "observations, rewards\nterminations, reset_pose",
+  "methods": "__post_init__()",
+  "parent": "UnitreeGo2FlatEnvCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "Go2StandCfg",
+  "type": "configuration",
+  "attributes": "limp = False",
+  "parent": "Go2SettleCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "Go2GetupDRCfg",
+  "type": "configuration",
+  "attributes": "friction, mass\ntorque_scale, delay",
+  "methods": "__post_init__()",
+  "parent": "Go2GetupCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "Go2GetupEvalCfg",
+  "type": "configuration",
+  "attributes": "reset_pose = None\nepisode_length_s = 1000",
+  "methods": "__post_init__()",
+  "parent": "Go2GetupCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ },
+ {
+  "name": "Go2GetupDRGentleCfg",
+  "type": "configuration",
+  "attributes": "GetupGentleRewardsCfg",
+  "methods": "__post_init__()",
+  "parent": "Go2GetupDRCfg",
+  "relation": "extends",
+  "file": "getup/env_cfg.py"
+ }
+]

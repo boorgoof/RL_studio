@@ -1,0 +1,17 @@
+[
+ {
+  "name": "Planner",
+  "type": "class",
+  "methods": "reset()\nobserve()\nstep()",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "ValueIteration",
+  "type": "class",
+  "attributes": "v[16]\nnew_v[16]\npolicy[16]\nk, index, delta",
+  "methods": "start_sweep(values)\nwrite(s, q, action)\nfinish_sweep()\ninfo()",
+  "parent": "Planner",
+  "relation": "extends",
+  "file": "algorithms.py"
+ }
+]

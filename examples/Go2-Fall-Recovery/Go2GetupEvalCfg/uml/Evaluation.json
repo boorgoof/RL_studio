@@ -1,0 +1,79 @@
+[
+ {
+  "name": "main",
+  "type": "function",
+  "attributes": "dataset, condition\nresults/runs.yaml",
+  "methods": "main()",
+  "file": "evaluation/evaluate.py"
+ },
+ {
+  "name": "load_conditions",
+  "type": "function",
+  "attributes": "configs/benchmark.yaml",
+  "methods": "load_conditions()",
+  "parent": "main",
+  "relation": "reads",
+  "file": "evaluation/evaluate.py"
+ },
+ {
+  "name": "perturbations",
+  "type": "file",
+  "methods": "set_friction(env, mu)\nadd_base_mass(env, kg)\nscale_torque_limit(env, s)",
+  "parent": "main",
+  "relation": "applies",
+  "file": "evaluation/perturbations.py"
+ },
+ {
+  "name": "run_episodes",
+  "type": "function",
+  "attributes": "poses, task, delay\n300 steps",
+  "methods": "run_episodes(…)",
+  "parent": "main",
+  "relation": "calls for each policy",
+  "file": "evaluation/evaluate.py"
+ },
+ {
+  "name": "eval.csv",
+  "type": "data",
+  "attributes": "success, time_to_stand_s\nenergy_J, peaks",
+  "parent": "main",
+  "relation": "written by",
+  "file": "results/eval.csv"
+ },
+ {
+  "name": "ActionDelay",
+  "type": "class",
+  "attributes": "steps\nqueue",
+  "methods": "__call__(action)",
+  "parent": "run_episodes",
+  "relation": "delays the command",
+  "file": "evaluation/perturbations.py"
+ },
+ {
+  "name": "RslRlVecEnvWrapper",
+  "type": "class",
+  "attributes": "clip_actions = 6",
+  "methods": "step(actions)",
+  "parent": "run_episodes",
+  "relation": "advances",
+  "file": "isaaclab_rl/rsl_rl/vecenv_wrapper.py"
+ },
+ {
+  "name": "is_standing",
+  "type": "function",
+  "attributes": "env, feet_cfg",
+  "methods": "standing_mask(…)",
+  "parent": "run_episodes",
+  "relation": "at every step",
+  "file": "getup/mdp.py"
+ },
+ {
+  "name": "first_success_step",
+  "type": "function",
+  "attributes": "standing [T, N]\nhold_steps = 50",
+  "methods": "first_success_step(…)",
+  "parent": "run_episodes",
+  "relation": "at the end",
+  "file": "getup/success.py"
+ }
+]

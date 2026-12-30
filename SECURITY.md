@@ -1,17 +1,17 @@
-# Sicurezza di RL Studio
+# RL Studio security
 
-Il sito è statico. Qualunque valore consegnato al browser è pubblico. Il login usa esclusivamente il Project URL e la Publishable key di Supabase. Il segreto OAuth di Google va configurato direttamente nel provider Google su Supabase. Mantieni attiva la Row Level Security sulla tabella degli utenti. Vedi la [guida al cloud](docs/cloud.md).
+The site is static. Any value delivered to the browser is public. Sign-in only uses the Supabase Project URL and Publishable key. The Google OAuth secret must be set directly in the Google provider on Supabase. Keep Row Level Security enabled on the user table. See the [cloud guide](docs/cloud.md).
 
-## Prima di un commit
+## Before a commit
 
-Dopo ogni clone esegui una volta `node scripts/install-hooks.cjs` con Node.js 22 o successivo. Il controllo locale usa le versioni dei file presenti nell’indice Git. Se trovi un file bloccato, togli il file dall’indice e correggilo. L’hook non sovrascrive hook già installati.
+After each clone, run `node scripts/install-hooks.cjs` once with Node.js 22 or later. The local check uses the file versions in the Git index. If a file is blocked, remove it from the index and fix it. The hook does not overwrite hooks that are already installed.
 
-- `node scripts/check-secrets.cjs` controlla il contenuto del prossimo commit.
-- `node scripts/check-secrets.cjs --history` controlla i file dei commit raggiungibili dai riferimenti Git locali.
-- `node tests/security.cjs` verifica il controllo con dati fittizi.
+- `node scripts/check-secrets.cjs` checks the content of the next commit.
+- `node scripts/check-secrets.cjs --history` checks the files of the commits reachable from local Git references.
+- `node tests/security.cjs` tests the check with made-up data.
 
-Il controllo cerca nomi sensibili e formati comuni. Non riconosce ogni possibile segreto, dati personali, messaggi di commit o contenuti codificati. Rivedi sempre `git diff --cached`. Su GitHub verifica anche [Secret scanning e Push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection). Il controllo nel workflow avviene dopo il push e può impedire il deploy, ma non il caricamento nella repository.
+The check looks for sensitive names and common formats. It does not recognize every possible secret, personal data, commit messages or encoded content. Always review `git diff --cached`. On GitHub also check [Secret scanning and Push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection). The check in the workflow runs after the push: it can stop the deploy, but not the upload to the repository.
 
-## Se una credenziale viene pubblicata
+## If a credential is published
 
-Revoca o ruota subito la credenziale presso il fornitore e controlla i log di utilizzo. Rimuovi il valore dai file e valuta la [pulizia della cronologia](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Un nuovo commit o una regola in .gitignore non eliminano le copie precedenti. Non includere mai credenziali in issue, screenshot o richieste di assistenza.
+Revoke or rotate the credential with its provider right away and check the usage logs. Remove the value from the files and consider [cleaning the history](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). A new commit or a rule in .gitignore does not delete earlier copies. Never include credentials in issues, screenshots or support requests.

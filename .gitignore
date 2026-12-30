@@ -56,3 +56,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log.*
+
+# Personal projects to import locally
+/import/

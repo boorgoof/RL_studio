@@ -1,0 +1,27 @@
+[
+ {
+  "name": "play",
+  "type": "function",
+  "attributes": "agent, env",
+  "methods": "play(agent, env, ...)",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "SlipperyLake",
+  "type": "class",
+  "attributes": "rng\ncell\nelapsed\ndirection",
+  "methods": "reset(cell)\nobserve()\nstep(action)\nreward(tile)\nending(tile)\ninfo()",
+  "parent": "play",
+  "relation": "env",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "SemiGradientSarsa",
+  "type": "class",
+  "attributes": "w[16]",
+  "methods": "begin()\nchoose(obs)\nupdate(s, a, reward, n, next_a, terminated)\nview()",
+  "parent": "play",
+  "relation": "agent",
+  "file": "algorithms.py"
+ }
+]

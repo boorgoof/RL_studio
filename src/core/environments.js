@@ -29,6 +29,8 @@ function setup(p) {
     delete p.episode;
   }
   upgradeSample(p);
+  for (const { episode } of p.environments)
+    [episode.run, ...(episode.otherRuns || [])].forEach(upgradeRunTitle);
   documentGo2(p);
   if (
     p.views[0].nodes.some((n) => n.id === "w") &&

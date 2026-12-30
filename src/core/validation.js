@@ -29,7 +29,7 @@ function validDiagram(e) {
   );
 }
 function validRun(r) {
-  return r && (r.firstStep===undefined || (Number.isInteger(r.firstStep)&&r.firstStep>=1&&r.firstStep+r.moves?.length<=501)) && (r.algorithm===undefined || typeof r.algorithm==="string") && Array.isArray(r.moves) && r.moves.length<=500 && (r.columns===undefined
+  return r && (r.firstStep===undefined || (Number.isInteger(r.firstStep)&&r.firstStep>=1&&r.firstStep+r.moves?.length<=501)) && ["algorithm","parameters"].every(k=>r[k]===undefined || typeof r[k]==="string") && Array.isArray(r.moves) && r.moves.length<=500 && (r.columns===undefined
       ? typeof r.metric==="string" && textRows(r.moves,4)
       : Array.isArray(r.columns) && r.columns.every(c=>typeof c==="string" && c.trim()) &&
         textRows(r.moves,3+r.columns.length)) &&

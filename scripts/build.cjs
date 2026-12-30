@@ -5,6 +5,7 @@ const vm = require("node:vm");
 
 const {check} = require("./check-secrets.cjs");
 const {browserConfig,localSettings} = require("./cloud-settings.cjs");
+const {exampleScripts} = require("./examples.cjs");
 const config = browserConfig(process.argv.includes("--local") ? localSettings() : process.env);
 const configFile = "src/core/cloud-config.js";
 const root = path.resolve(__dirname, "..");
@@ -16,7 +17,6 @@ const files = new Set([
   "assets/inter-license.txt",
   "assets/supabase-license.txt",
   "assets/lucide-license.txt",
-  "examples/episode-example.json",
   "templates/reset-step-template.csv",
   "templates/reset-step-template.json",
   "templates/uml-template.csv",
@@ -31,6 +31,15 @@ for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   files.add(file);
 }
 
+// The published copies must match the projects in examples/.
+const examples = new Map(exampleScripts());
+for (const [file, code] of examples) {
+  const copy = path.join(root, file);
+  if (!fs.existsSync(copy) || fs.readFileSync(copy, "utf8") !== code)
+    throw Error(file + " is out of date. Run: node scripts/examples.cjs");
+  files.add(file);
+}
+
 const scripts = [];
 for (const file of files) {
   const source = path.join(root, file);
@@ -41,7 +50,7 @@ for (const file of files) {
   if (file.endsWith(".js")) {
     const code = fs.readFileSync(source, "utf8");
     new vm.Script(code, { filename: file });
-    scripts.push(code);
+    if (!examples.has(file)) scripts.push(code);
   }
   if (file.endsWith(".json")) JSON.parse(fs.readFileSync(source, "utf8"));
 }

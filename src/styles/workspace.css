@@ -1145,3 +1145,15 @@ form > .exampleEditor + .actions {
 #accountBar [hidden],header[hidden]{display:none}
 #accountBar.storageNote{gap:8px;margin:-22px 0 30px;padding:0;background:none;border:0;border-radius:0;font-size:13px;color:#66758e}
 #accountBar.storageNote::before{content:"";width:6px;height:6px;border-radius:50%;background:#4caf82}
+.examples{margin-top:48px}
+.examples h2{font-size:22px;letter-spacing:-.4px}
+.examples>p{margin:6px 0 18px}
+.exampleGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.exampleGallery button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 20px;text-align:left;white-space:normal;background:white;border:1px solid #dfe5ef;border-radius:14px}
+.exampleGallery button:hover{border-color:#90afff;background:white;box-shadow:0 5px 16px #2c437014}
+.exampleGallery [aria-busy]{opacity:.6;cursor:progress}
+.exampleGallery b{font-size:16px;letter-spacing:-.3px}
+.exampleGallery span{font-size:13.5px;line-height:1.5;color:#526584}
+.exampleGallery small{display:flex;gap:10px;width:100%;margin-top:auto;padding-top:6px;font-size:12px;color:#66758e}
+.exampleGallery small i{all:unset;margin-left:auto;color:#2f7d57;font-weight:600}
+.create:only-child{min-height:130px;height:130px}

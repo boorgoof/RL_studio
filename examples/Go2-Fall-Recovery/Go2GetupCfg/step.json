@@ -1,0 +1,678 @@
+{
+ "step": {
+  "policy": {
+   "description": "MLP network: 42 observations → 256 → 128 → 128 → 12 commands. During training the action is sampled from a Gaussian, at inference its mean is used.",
+   "formula": "Lᶜˡⁱᵖ = 𝔼[ min(ρₜ Âₜ, clip(ρₜ, 1 − ε, 1 + ε) Âₜ) ]",
+   "explanation": "ρₜ = π(aₜ | oₜ) / π_old(aₜ | oₜ)\nδₜ = rₜ + γ V(sₜ₊₁) − V(sₜ)\nÂₜ = δₜ + γλ Âₜ₊₁, cut off at the end of the episode.\nV is the critic’s estimate. On a time-out γ V(sₜ) is added, because the attempt was only interrupted.",
+   "feedback": "The critic estimates how much return is still to come. If an action leads to a better result than estimated, the advantage is positive and PPO makes that action more likely. The actor never sees rewards or privileged data.",
+   "function": "policy(obs)",
+   "file": "runner.get_inference_policy()",
+   "returns": "action [B, 12]",
+   "variables": [
+    {
+     "name": "actor.hidden_dims",
+     "description": "Hidden layers with ELU activation. The critic has the same structure.",
+     "dim": "3",
+     "value": "[256, 128, 128]",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.actor.hidden_dims"
+     }
+    },
+    {
+     "name": "obs_groups",
+     "description": "Group read by the actor and group read by the critic.",
+     "value": "policy / critic",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.obs_groups"
+     }
+    },
+    {
+     "name": "num_envs",
+     "symbol": "B",
+     "description": "Robots simulated in parallel.",
+     "dim": "1",
+     "value": "4096",
+     "source": {
+      "kind": "external",
+      "owner": "scripts/train_all.sh",
+      "access": "NUM_ENVS"
+     }
+    },
+    {
+     "name": "num_steps_per_env",
+     "symbol": "H",
+     "description": "Steps collected per robot before each update.",
+     "dim": "1",
+     "value": "24",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.num_steps_per_env"
+     }
+    },
+    {
+     "name": "max_iterations",
+     "description": "Collections and updates, about 246 million steps.",
+     "dim": "1",
+     "value": "2500",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.max_iterations"
+     }
+    },
+    {
+     "name": "epochs × mini_batches",
+     "description": "Passes over the data of each collection.",
+     "dim": "2",
+     "value": "5 × 4",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm"
+     }
+    },
+    {
+     "name": "learning_rate",
+     "symbol": "η",
+     "description": "Adjusted to keep the KL divergence close to 0.01.",
+     "dim": "1",
+     "value": "1e-3, adaptive",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm.learning_rate"
+     }
+    },
+    {
+     "name": "clip_param",
+     "symbol": "ε",
+     "description": "Limit on how much the policy can change.",
+     "dim": "1",
+     "value": "0.2",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm.clip_param"
+     }
+    },
+    {
+     "name": "gamma",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.99",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm.gamma"
+     }
+    },
+    {
+     "name": "lam",
+     "symbol": "λ",
+     "description": "Blend of near and far TD errors (GAE).",
+     "dim": "1",
+     "value": "0.95",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm.lam"
+     }
+    },
+    {
+     "name": "entropy_coef",
+     "description": "Weight of the exploration bonus.",
+     "dim": "1",
+     "value": "0.01",
+     "source": {
+      "kind": "config",
+      "owner": "GetupPrivPPORunnerCfg",
+      "access": "self.algorithm.entropy_coef"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupPrivPPORunnerCfg",
+     "purpose": "getup/agent_cfg.py / network sizes, groups and action limit."
+    },
+    {
+     "kind": "Class",
+     "name": "UnitreeGo2RoughPPORunnerCfg",
+     "purpose": "isaaclab_tasks, Go2 configuration / inherited PPO hyperparameters."
+    },
+    {
+     "kind": "File",
+     "name": "scripts/train_all.sh",
+     "purpose": "Starts the training runs with three seeds per variant."
+    }
+   ]
+  },
+  "action": {
+   "description": "12 dimensionless commands, one per joint. The wrapper limits them to ±6 and the manager turns them into target angles.",
+   "formula": "q* = q₀ + 0.5 × clip(aₜ, −6, 6)",
+   "explanation": "q₀ is the standing pose: hip ±0.1, thigh 0.8 front and 1.0 rear, calf −1.5 rad. With a = 0.4 on the first joint the target is 0.1 + 0.2 = 0.3 rad.",
+   "function": "JointPositionAction.process_actions(actions)",
+   "file": "isaaclab/envs/mdp/actions/joint_actions.py",
+   "returns": "None",
+   "variables": [
+    {
+     "name": "joint_pos",
+     "symbol": "aₜ",
+     "description": "Position command. One unit moves the target by 0.5 rad.",
+     "dim": "12",
+     "value": "[−6, 6]",
+     "source": {
+      "kind": "argument",
+      "owner": "ManagerBasedRLEnv.step",
+      "access": "action"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Parameter",
+     "name": "clip_actions = 6.0",
+     "purpose": "getup/agent_cfg.py / applied by RslRlVecEnvWrapper.step()."
+    },
+    {
+     "kind": "Parameter",
+     "name": "actions.joint_pos.scale = 0.5",
+     "purpose": "getup/env_cfg.py / Go2GetupCfg"
+    }
+   ]
+  },
+  "step": {
+   "description": "1. Turns the command into a target.\n2. Advances the physics four times.\n3. Checks whether the episode is over.\n4. Computes the reward.\n5. Resets the robots that have finished.\n6. Computes the new observation.",
+   "formula": "τ = clip(Kₚ (q* − q) − K_d q̇, motor limits)",
+   "explanation": "The torque limits shrink as joint speed increases (DC model). An attempt lasts at most 6 s / 0.020 s = 300 steps.",
+   "function": "ManagerBasedRLEnv.step(action)",
+   "file": "isaaclab/envs/manager_based_rl_env.py",
+   "returns": "obs, reward, terminated, truncated, extras",
+   "variables": [
+    {
+     "name": "sim.dt",
+     "symbol": "δt",
+     "description": "Physics step, 200 Hz.",
+     "dim": "1",
+     "value": "0.005 s",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "self.sim.dt"
+     }
+    },
+    {
+     "name": "decimation",
+     "symbol": "D",
+     "description": "Physics steps per command.",
+     "dim": "1",
+     "value": "4",
+     "source": {
+      "kind": "config",
+      "owner": "Go2GetupCfg",
+      "access": "self.decimation"
+     }
+    },
+    {
+     "name": "step_dt",
+     "symbol": "Δt",
+     "description": "Control step, 50 Hz.",
+     "dim": "1",
+     "value": "0.020 s",
+     "source": {
+      "kind": "property",
+      "owner": "ManagerBasedEnv",
+      "access": "env.step_dt"
+     }
+    },
+    {
+     "name": "stiffness, damping",
+     "symbol": "Kₚ, K_d",
+     "description": "PD gains of the motors.",
+     "dim": "2",
+     "value": "25, 0.5",
+     "source": {
+      "kind": "config",
+      "owner": "UNITREE_GO2_CFG",
+      "access": "actuators[\"base_legs\"]"
+     }
+    },
+    {
+     "name": "effort_limit",
+     "symbol": "τₘₐₓ",
+     "description": "Maximum torque: hip and thigh / calf.",
+     "dim": "12",
+     "value": "23.7 / 45.43 N·m",
+     "source": {
+      "kind": "config",
+      "owner": "UNITREE_GO2_CFG",
+      "access": "actuators[\"base_legs\"]"
+     }
+    },
+    {
+     "name": "processed_actions",
+     "symbol": "q*",
+     "description": "Target sent to the joints [rad].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "attribute",
+      "owner": "JointPositionAction",
+      "access": "processed_actions"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "Go2GetupCfg.__post_init__()",
+     "purpose": "getup/env_cfg.py / timing, action scale and managers."
+    },
+    {
+     "kind": "Function",
+     "name": "whole_body_contact()",
+     "purpose": "getup/env_cfg.py / enables self-collisions and measures contacts over the whole body."
+    },
+    {
+     "kind": "Method",
+     "name": "self.sim.step(render=False)",
+     "purpose": "Newton physics with the MuJoCo-Warp solver."
+    }
+   ]
+  },
+  "state": {
+   "description": "37 kinematic quantities per robot. The simulator handles contacts, actuators and counters separately.",
+   "variables": [
+    {
+     "name": "root_pos_w",
+     "symbol": "p",
+     "description": "Base position [m]. The third component is the height.",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_pos_w.torch"
+     }
+    },
+    {
+     "name": "root_quat_w",
+     "symbol": "Q",
+     "description": "Base orientation [x, y, z, w].",
+     "dim": "4",
+     "value": "[B, 4]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_quat_w.torch"
+     }
+    },
+    {
+     "name": "root_lin_vel_w",
+     "symbol": "v",
+     "description": "Base linear velocity [m/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_lin_vel_w.torch"
+     }
+    },
+    {
+     "name": "root_ang_vel_w",
+     "symbol": "ω",
+     "description": "Base angular velocity [rad/s].",
+     "dim": "3",
+     "value": "[B, 3]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.root_ang_vel_w.torch"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q",
+     "description": "Measured joint angles [rad].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_pos.torch"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s].",
+     "dim": "12",
+     "value": "[B, 12]",
+     "source": {
+      "kind": "property",
+      "owner": "BaseArticulationData",
+      "access": "robot.data.joint_vel.torch"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Expression",
+     "name": "robot = env.scene[\"robot\"]",
+     "purpose": "Go2 Articulation, in the world frame."
+    },
+    {
+     "kind": "Note",
+     "name": "Joint order",
+     "purpose": "FL, FR, RL, RR. For each leg: hip, thigh, calf."
+    }
+   ]
+  },
+  "observation": {
+   "description": "42 values read from the onboard sensors, with uniform noise. Height and linear velocity are missing: they are not measured on the robot.",
+   "function": "ObservationManager.compute(update_history=True)",
+   "file": "isaaclab/managers/observation_manager.py",
+   "returns": "policy [B, 42], critic [B, 65]",
+   "variables": [
+    {
+     "name": "base_ang_vel",
+     "symbol": "ωᵦ",
+     "description": "Angular velocity in the base frame [rad/s]. Noise ±0.2.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "base_ang_vel(env)"
+     }
+    },
+    {
+     "name": "projected_gravity",
+     "symbol": "gᵦ",
+     "description": "Gravity direction in the base frame. It is [0, 0, −1] when upright. Noise ±0.05.",
+     "dim": "3",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "projected_gravity(env)"
+     }
+    },
+    {
+     "name": "joint_pos",
+     "symbol": "q − q₀",
+     "description": "Angles relative to the reference pose [rad]. Noise ±0.01.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_pos_rel(env)"
+     }
+    },
+    {
+     "name": "joint_vel",
+     "symbol": "q̇",
+     "description": "Joint velocities [rad/s]. Noise ±1.5.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_vel_rel(env)"
+     }
+    },
+    {
+     "name": "actions",
+     "symbol": "aₜ₋₁",
+     "description": "Last action received by the environment, without noise.",
+     "dim": "12",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "last_action(env)"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.PolicyCfg",
+     "purpose": "getup/env_cfg.py / order and noise of the signals."
+    },
+    {
+     "kind": "Class",
+     "name": "GetupObservationsCfg.CriticCfg",
+     "purpose": "65 noise-free values: the 42 of the policy, linear velocity (3), height (1) and log(1 + ‖F‖) on 19 bodies."
+    }
+   ]
+  },
+  "reward": {
+   "description": "Four terms reward the recovery, six penalize effort and jerky motion.",
+   "formula": "Rₜ = Δt × Σᵢ (wᵢ × rᵢ)",
+   "explanation": "Δt = 0.020 s. The standing term alone is worth 0.020 × 2 × 1 = 0.04 per step. With every bonus at its maximum and no penalty, Rₜ = 0.09.",
+   "function": "RewardManager.compute(dt=self.step_dt)",
+   "file": "isaaclab/managers/reward_manager.py",
+   "returns": "reward [B]",
+   "variables": [
+    {
+     "name": "upright",
+     "symbol": "r₁",
+     "description": "Base pointing up",
+     "dim": "1",
+     "formula": "(1 − g_z) / 2",
+     "explanation": "g_z is −1 when upright and +1 when upside down.",
+     "weight": "1",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "upright(env)"
+     }
+    },
+    {
+     "name": "height",
+     "symbol": "r₂",
+     "description": "Height reached",
+     "dim": "1",
+     "formula": "clip((h − 0.057) / 0.213, 0, 1) × max(0, −g_z)",
+     "explanation": "It is 0 on the back and 1 at 0.270 m. The second factor avoids rewarding a robot that lifts itself while upside down.",
+     "weight": "1",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "height_progress(env, h_low, h_high)"
+     }
+    },
+    {
+     "name": "posture",
+     "symbol": "r₃",
+     "description": "Closeness to the standing pose",
+     "dim": "1",
+     "formula": "exp(−‖q − q₀‖²) × max(0, −g_z)",
+     "explanation": "Counts only when the base points up.",
+     "weight": "0.5",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "posture_when_upright(env, std)"
+     }
+    },
+    {
+     "name": "standing",
+     "symbol": "r₄",
+     "description": "Standing and stable",
+     "dim": "1",
+     "formula": "𝟙[h ≥ 0.24 ∧ tilt ≤ 15° ∧ F_foot ≥ 1 ∧ ‖v‖ ≤ 0.3 ∧ ‖ω‖ ≤ 0.5]",
+     "explanation": "Height in m, force in N on each foot, velocities in m/s and rad/s.",
+     "weight": "2",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "standing_bonus(env, feet_cfg)"
+     }
+    },
+    {
+     "name": "torques",
+     "symbol": "r₅",
+     "description": "Motor torques",
+     "dim": "1",
+     "formula": "‖τ‖²",
+     "explanation": "Limits effort.",
+     "weight": "-2e-5",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_torques_l2(env)"
+     }
+    },
+    {
+     "name": "joint_acc",
+     "symbol": "r₆",
+     "description": "Joint acceleration",
+     "dim": "1",
+     "formula": "‖q̈‖²",
+     "explanation": "Reduces jerky motion.",
+     "weight": "-2.5e-7",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_acc_l2(env)"
+     }
+    },
+    {
+     "name": "action_rate",
+     "symbol": "r₇",
+     "description": "Change in the command",
+     "dim": "1",
+     "formula": "‖aₜ − aₜ₋₁‖²",
+     "explanation": "Reduces oscillations between consecutive commands.",
+     "weight": "-0.01",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "action_rate_l2(env)"
+     }
+    },
+    {
+     "name": "joint_limits",
+     "symbol": "r₈",
+     "description": "Exceeding the position limits",
+     "dim": "1",
+     "formula": "Σⱼ [max(0, qₘᵢₙ,ⱼ − qⱼ) + max(0, qⱼ − qₘₐₓ,ⱼ)]",
+     "explanation": "Uses the soft limits, 90% of the range.",
+     "weight": "-1",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "joint_pos_limits(env)"
+     }
+    },
+    {
+     "name": "joint_overspeed",
+     "symbol": "r₉",
+     "description": "Excess joint speed",
+     "dim": "1",
+     "formula": "Σⱼ max(0, |q̇ⱼ| − v_lim,ⱼ)",
+     "explanation": "Limit: 30.1 rad/s for hip and thigh, 15.7 for calf.",
+     "weight": "-0.1",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "joint_speed_over_limit(env)"
+     }
+    },
+    {
+     "name": "trunk_impact",
+     "symbol": "r₁₀",
+     "description": "Base and head impacts",
+     "dim": "1",
+     "formula": "Σ max(0, F − 150) / 150",
+     "explanation": "Counts only the force above 150 N.",
+     "weight": "-0.5",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "impact(env, sensor_cfg, threshold)"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupRewardsCfg",
+     "purpose": "getup/env_cfg.py / functions, weights and parameters."
+    },
+    {
+     "kind": "Function",
+     "name": "standing_mask()",
+     "purpose": "getup/success.py / thresholds read from configs/task.yaml."
+    }
+   ]
+  },
+  "end": {
+   "description": "Getting up does not end the attempt: the robot must stay standing until the end.",
+   "function": "TerminationManager.compute()",
+   "file": "isaaclab/managers/termination_manager.py",
+   "returns": "terminated OR truncated [B]",
+   "variables": [
+    {
+     "name": "terminated",
+     "symbol": "d",
+     "description": "invalid term: robot thrown into the air or invalid simulation.",
+     "dim": "1",
+     "value": "h > 1 m ∨ NaN",
+     "source": {
+      "kind": "function",
+      "owner": "getup.mdp",
+      "access": "thrown(env, max_height)"
+     }
+    },
+    {
+     "name": "truncated",
+     "symbol": "τ",
+     "description": "time_out term: 6 seconds have passed.",
+     "dim": "1",
+     "value": "t ≥ 300",
+     "source": {
+      "kind": "function",
+      "owner": "isaaclab.envs.mdp",
+      "access": "time_out(env)"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Class",
+     "name": "GetupTerminationsCfg",
+     "purpose": "getup/env_cfg.py"
+    },
+    {
+     "kind": "External parameter",
+     "name": "configs/task.yaml → invalid_base_height_m",
+     "purpose": "Maximum height allowed."
+    }
+   ]
+  },
+  "info": {
+   "description": "Diagnostic dictionary. log is updated only when at least one robot is reset.",
+   "variables": [
+    {
+     "name": "extras[\"log\"]",
+     "description": "Averages of the reward terms and causes of episode end.",
+     "value": "dict"
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "ManagerBasedRLEnv._reset_idx()",
+     "purpose": "isaaclab/envs/manager_based_rl_env.py"
+    }
+   ]
+  }
+ }
+}

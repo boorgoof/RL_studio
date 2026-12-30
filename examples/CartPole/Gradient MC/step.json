@@ -1,0 +1,346 @@
+{
+ "step": {
+  "policy": {
+   "description": "Prediction: the policy is fixed and its value is estimated. The estimate is linear: all states share 7 weights.",
+   "formula": "aₜ ~ π(· | sₜ)",
+   "explanation": "1. Return: Gₜ = rₜ₊₁ + γ Gₜ₊₁. Computed backwards. After the last step G = 0.\n2. Error: δ = G − wᵀx(s). Difference between target and prediction.\n3. Gradient: w ← w + α δ x(s). ∇V̂ = x(s). One step changes the estimate of many states.",
+   "feedback": "Rewards and states are stored. The estimates change only once the episode is over, from the last step to the first.",
+   "function": "GradientMonteCarlo.choose(obs)",
+   "file": "algorithms.py",
+   "returns": "action, choice",
+   "variables": [
+    {
+     "name": "x(s)",
+     "symbol": "x(s)",
+     "description": "Features: 1, θ, θ̇, θ², θ θ̇, θ̇², x.",
+     "dim": "7",
+     "value": "7 values",
+     "formula": "θ in units of 12°, θ̇ of 2 rad/s, x of 2.4 m",
+     "source": {
+      "kind": "method",
+      "owner": "CartPole",
+      "access": "self.features(obs)"
+     }
+    },
+    {
+     "name": "pi",
+     "symbol": "π(· | s)",
+     "description": "Fixed policy: pushes toward the side the pole is falling to.",
+     "dim": "2",
+     "value": "2 probabilities",
+     "formula": "a = 𝟙(θ > 0)",
+     "source": {
+      "kind": "method",
+      "owner": "CartPole",
+      "access": "self.policy(obs)"
+     }
+    },
+    {
+     "name": "w",
+     "symbol": "w",
+     "description": "Weights of the estimate V̂(s) = wᵀx(s), initially 0.",
+     "dim": "7",
+     "value": "0",
+     "source": {
+      "kind": "attribute",
+      "owner": "LinearPrediction",
+      "access": "self.w"
+     }
+    },
+    {
+     "name": "LINEAR_ALPHA",
+     "symbol": "α",
+     "description": "Gradient step size for the weights.",
+     "dim": "1",
+     "value": "0.01",
+     "source": {
+      "kind": "constant",
+      "owner": "CartPole",
+      "access": "LINEAR_ALPHA"
+     }
+    },
+    {
+     "name": "GAMMA",
+     "symbol": "γ",
+     "description": "Discount on future returns.",
+     "dim": "1",
+     "value": "0.99",
+     "source": {
+      "kind": "constant",
+      "owner": "CartPole",
+      "access": "GAMMA"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "kind": "Method",
+     "name": "GradientMonteCarlo.learn(steps)",
+     "purpose": "Called by play() once the episode is over."
+    }
+   ]
+  },
+  "action": {
+   "description": "The direction of the push. Its strength is fixed.",
+   "variables": [
+    {
+     "name": "action",
+     "symbol": "aₜ",
+     "description": "0 left, 1 right.",
+     "dim": "1",
+     "value": "Discrete(2)",
+     "source": {
+      "kind": "argument",
+      "owner": "CartPoleEnv.step",
+      "access": "action"
+     }
+    }
+   ]
+  },
+  "step": {
+   "description": "Computes the accelerations and integrates with explicit Euler.",
+   "formula": "x ← x + τ ẋ ;  ẋ ← ẋ + τ ẍ\nθ ← θ + τ θ̇ ;  θ̇ ← θ̇ + τ θ̈",
+   "explanation": "Positions use the previous velocities: the current push moves the pole from the next step on.",
+   "function": "CartPoleEnv.step(action)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "obs, reward, terminated, truncated, info",
+   "variables": [
+    {
+     "name": "force",
+     "symbol": "F",
+     "description": "Push on the cart, in N.",
+     "dim": "1",
+     "value": "±10",
+     "formula": "10 if a = 1, otherwise −10",
+     "source": {
+      "kind": "local",
+      "owner": "CartPoleEnv.step",
+      "access": "force"
+     }
+    },
+    {
+     "name": "temp",
+     "symbol": "q",
+     "description": "Term shared by the two equations.",
+     "dim": "1",
+     "value": "m/s²",
+     "formula": "(F + ml θ̇² sin θ) / M",
+     "source": {
+      "kind": "local",
+      "owner": "CartPoleEnv.step",
+      "access": "temp"
+     }
+    },
+    {
+     "name": "thetaacc",
+     "symbol": "θ̈",
+     "description": "Angular acceleration of the pole.",
+     "dim": "1",
+     "value": "rad/s²",
+     "formula": "(g sin θ − q cos θ) / (l (4/3 − m cos²θ / M))",
+     "explanation": "m = 0.1 kg is the pole mass.",
+     "source": {
+      "kind": "local",
+      "owner": "CartPoleEnv.step",
+      "access": "thetaacc"
+     }
+    },
+    {
+     "name": "xacc",
+     "symbol": "ẍ",
+     "description": "Acceleration of the cart.",
+     "dim": "1",
+     "value": "m/s²",
+     "formula": "q − ml θ̈ cos θ / M",
+     "source": {
+      "kind": "local",
+      "owner": "CartPoleEnv.step",
+      "access": "xacc"
+     }
+    },
+    {
+     "name": "gravity",
+     "symbol": "g",
+     "description": "Gravity in m/s².",
+     "dim": "1",
+     "value": "9.8",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.gravity"
+     }
+    },
+    {
+     "name": "total_mass",
+     "symbol": "M",
+     "description": "Cart 1 kg plus pole 0.1 kg.",
+     "dim": "1",
+     "value": "1.1",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.total_mass"
+     }
+    },
+    {
+     "name": "length",
+     "symbol": "l",
+     "description": "Half the pole length, in m.",
+     "dim": "1",
+     "value": "0.5",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.length"
+     }
+    },
+    {
+     "name": "polemass_length",
+     "symbol": "ml",
+     "description": "Pole mass times l.",
+     "dim": "1",
+     "value": "0.05",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.polemass_length"
+     }
+    },
+    {
+     "name": "tau",
+     "symbol": "τ",
+     "description": "Duration of one step, in s.",
+     "dim": "1",
+     "value": "0.02",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.tau"
+     }
+    },
+    {
+     "name": "theta_threshold",
+     "symbol": "θₘ",
+     "description": "Maximum angle: 12° in rad.",
+     "dim": "1",
+     "value": "0.2095",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.theta_threshold_radians"
+     }
+    },
+    {
+     "name": "x_threshold",
+     "symbol": "xₘ",
+     "description": "Maximum distance from the center, in m.",
+     "dim": "1",
+     "value": "2.4",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.x_threshold"
+     }
+    }
+   ]
+  },
+  "state": {
+   "description": "Cart position and velocity, pole angle and angular velocity.",
+   "variables": [
+    {
+     "name": "s",
+     "symbol": "sₜ",
+     "description": "m, m/s, rad, rad/s.",
+     "dim": "4",
+     "value": "[x, ẋ, θ, θ̇]",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.state"
+     }
+    },
+    {
+     "name": "elapsed",
+     "symbol": "t",
+     "description": "Actions taken since the reset. Counted by the TimeLimit wrapper.",
+     "dim": "1",
+     "value": "0 … 500",
+     "source": {
+      "kind": "attribute",
+      "owner": "TimeLimit",
+      "access": "self._elapsed_steps"
+     }
+    }
+   ]
+  },
+  "observation": {
+   "description": "The agent sees the whole state, as float32.",
+   "function": "CartPoleEnv.step(action)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "np.array(state)",
+   "variables": [
+    {
+     "name": "obs",
+     "symbol": "oₜ",
+     "description": "Position, velocity, angle, angular velocity.",
+     "dim": "4",
+     "value": "Box(4)",
+     "formula": "oₜ = float32(sₜ)",
+     "source": {
+      "kind": "attribute",
+      "owner": "CartPoleEnv",
+      "access": "self.state"
+     }
+    }
+   ]
+  },
+  "reward": {
+   "description": "One point for each step, including the one in which it falls.",
+   "formula": "r = 1",
+   "explanation": "The undiscounted return is the length of the episode.",
+   "function": "CartPoleEnv.step(action)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "1.0",
+   "variables": []
+  },
+  "end": {
+   "description": "Either signal ends the episode.",
+   "function": "TimeLimit.step(action)",
+   "file": "gymnasium/wrappers/common.py",
+   "returns": "terminated, truncated",
+   "variables": [
+    {
+     "name": "terminated",
+     "symbol": "T",
+     "description": "Pole fallen or cart out of bounds. The next value is 0.",
+     "dim": "1",
+     "value": "|θ| > θₘ ∨ |x| > xₘ",
+     "source": {
+      "kind": "local",
+      "owner": "CartPoleEnv.step",
+      "access": "terminated"
+     }
+    },
+    {
+     "name": "truncated",
+     "symbol": "tr",
+     "description": "Maximum length reached. The state is not terminal.",
+     "dim": "1",
+     "value": "elapsed ≥ 500",
+     "source": {
+      "kind": "local",
+      "owner": "TimeLimit.step",
+      "access": "truncated"
+     }
+    }
+   ]
+  },
+  "info": {
+   "description": "Empty dictionary.",
+   "function": "CartPoleEnv.step(action)",
+   "file": "gymnasium/envs/classic_control/cartpole.py",
+   "returns": "{}",
+   "variables": []
+  }
+ }
+}

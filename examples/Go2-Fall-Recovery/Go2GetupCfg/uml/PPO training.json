@@ -1,0 +1,68 @@
+[
+ {
+  "name": "train_all.sh",
+  "type": "file",
+  "attributes": "VARIANTS, SEEDS\nNUM_ENVS = 4096",
+  "file": "scripts/train_all.sh"
+ },
+ {
+  "name": "OnPolicyRunner",
+  "type": "class",
+  "attributes": "num_steps_per_env = 24",
+  "methods": "learn()\nget_inference_policy()",
+  "parent": "train_all.sh",
+  "relation": "starts",
+  "file": "rsl_rl"
+ },
+ {
+  "name": "GetupPrivPPORunnerCfg",
+  "type": "configuration",
+  "attributes": "obs_groups\nhidden_dims, clip_actions",
+  "methods": "__post_init__()",
+  "parent": "OnPolicyRunner",
+  "relation": "configures",
+  "file": "getup/agent_cfg.py"
+ },
+ {
+  "name": "PPO",
+  "type": "class",
+  "attributes": "gamma = 0.99, lam = 0.95\nclip_param = 0.2",
+  "methods": "act(obs)\ncompute_returns(obs)\nupdate()",
+  "parent": "OnPolicyRunner",
+  "relation": "updates the networks",
+  "file": "rsl_rl/algorithms/ppo.py"
+ },
+ {
+  "name": "RslRlVecEnvWrapper",
+  "type": "class",
+  "attributes": "clip_actions = 6",
+  "methods": "step(actions)",
+  "parent": "OnPolicyRunner",
+  "relation": "collects data",
+  "file": "isaaclab_rl/rsl_rl/vecenv_wrapper.py"
+ },
+ {
+  "name": "Actor",
+  "type": "class",
+  "attributes": "42 → 256 → 128 → 128 → 12\nlearned standard deviation",
+  "parent": "PPO",
+  "relation": "policy π",
+  "file": "rsl_rl / MLPModel"
+ },
+ {
+  "name": "Critic",
+  "type": "class",
+  "attributes": "65 → 256 → 128 → 128 → 1",
+  "parent": "PPO",
+  "relation": "value V",
+  "file": "rsl_rl / MLPModel"
+ },
+ {
+  "name": "RolloutStorage",
+  "type": "class",
+  "attributes": "rewards, dones, values\nadvantages, returns",
+  "parent": "PPO",
+  "relation": "collected data",
+  "file": "rsl_rl"
+ }
+]

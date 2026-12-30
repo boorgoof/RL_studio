@@ -680,6 +680,21 @@ th .calcValues{margin-right:40px}
 .fileLinks :is(a,button):hover{background:#f3f7ff}
 /* Boxes stay visible while they are dragged beyond the current drawing. */
 #umlPage .uml svg.modelChart{overflow:visible}
-#importBlocks[hidden],body:not(.editing) #importBlocks,.umlPage #importBlocks{display:none}
-@media(max-width:1600px){#importBlocks{font-size:0;gap:0;padding-inline:10px}}
+/* The header actions keep their size, so they stay still from page to page. */
+.home #export,.free #import{display:none}
+body:not(.free) #add{width:152px;justify-content:center;flex-shrink:0}
+.home header{gap:16px}
+@media(max-width:1500px){.editing #status:not(.syncError){font-size:0}}
+@media(max-width:1300px){body:not(.free) :is(#import,#export){font-size:0;gap:0;padding-inline:10px}}
+@media(max-width:1230px){.home header{gap:8px;padding:0 12px}}
+@media(max-width:850px){
+ body:not(.free) #add{width:auto}
+ .home header .primary{font-size:0;gap:0}
+}
 .brand{white-space:nowrap;flex-shrink:0}
+@media(max-width:960px){.editing #envControl{margin-right:auto}}
+.hyperparameters{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin:-4px 0 16px;border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden}
+.hyperparameters div{display:flex;align-items:baseline;gap:10px;padding:8px 14px;box-shadow:1px 0 var(--line),0 1px var(--line)}
+.hyperparameters dt{font-size:13px;color:#5a6a84;overflow-wrap:anywhere}
+.hyperparameters dt i{all:unset;font:italic 16px Georgia,serif;color:#315b9d;margin-left:3px}
+.hyperparameters dd{margin:0;font-size:14px;font-weight:650;color:#1d2f4d;overflow-wrap:anywhere}

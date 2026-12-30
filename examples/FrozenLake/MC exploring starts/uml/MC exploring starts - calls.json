@@ -1,0 +1,27 @@
+[
+ {
+  "name": "play",
+  "type": "function",
+  "attributes": "agent, env",
+  "methods": "play(agent, env, ...)",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "SlipperyLake",
+  "type": "class",
+  "attributes": "rng\ncell\nelapsed\ndirection",
+  "methods": "reset(cell)\nobserve()\nstep(action)\nreward(tile)\nending(tile)\ninfo()",
+  "parent": "play",
+  "relation": "env",
+  "file": "algorithms.py"
+ },
+ {
+  "name": "ExploringStarts",
+  "type": "class",
+  "attributes": "q[16][4]\nn[16][4]\npolicy[16]",
+  "methods": "begin()\nchoose(obs)\nlearn(steps)\nview()",
+  "parent": "play",
+  "relation": "agent",
+  "file": "algorithms.py"
+ }
+]

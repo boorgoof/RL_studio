@@ -1,0 +1,27 @@
+[
+ {
+  "name": "Env",
+  "type": "abstract class",
+  "attributes": "action_space\nobservation_space",
+  "methods": "reset(seed, options)\nstep(action)\nrender()\nclose()",
+  "file": "gymnasium/core.py"
+ },
+ {
+  "name": "FrozenLakeEnv",
+  "type": "class",
+  "attributes": "s\nP[16][4]\ndesc",
+  "methods": "reset(seed, options)\nstep(a)\nrender()",
+  "parent": "Env",
+  "relation": "extends",
+  "file": "gymnasium/envs/toy_text/frozen_lake.py"
+ },
+ {
+  "name": "SlipperyLake",
+  "type": "your class",
+  "attributes": "rng\ncell\nelapsed\ndirection",
+  "methods": "reset(cell)\nobserve()\nstep(action)\nreward(tile)\nending(tile)\ninfo()",
+  "parent": "FrozenLakeEnv",
+  "relation": "same probabilities",
+  "file": "algorithms.py"
+ }
+]
