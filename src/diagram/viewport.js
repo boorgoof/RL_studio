@@ -6,7 +6,6 @@ function showScene(i, preserve = false) {
     scrollY = paper.scrollTop;
   if (location.hash === "#uml")
     history.replaceState(null, "", location.href.split("#")[0]);
-  if(i===-2 && !ep().run) i=-1;
   scene = i;
   document.body.classList.toggle("showExample",i===-2);
   paper.classList.toggle("reading", i >= 0);
@@ -30,7 +29,7 @@ function showScene(i, preserve = false) {
     btn("Workflow", "Episode", "showScene(-1)", true, i === -1 ? "active" : "") +
     btn("RotateCcw", "Reset", "showScene(0)", true, i === 0 ? "active" : "") +
     stepNavigation(i) +
-    (ep().run ? btn("Eye","Example","showScene(-2)",true,i===-2?"active":"") : "") +
+    btn("Eye","Example","showScene(-2)",true,i===-2?"active":"") +
     btn("Network", "UML", "uml()", true) +
     (i>=0 && ep().display.guide ? btn("CircleHelp", "Guide", "episodeNotes()") : "");
   const legend=$("#episodeLegend");

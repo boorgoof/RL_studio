@@ -60,7 +60,7 @@ function uniqueDiagramName(base,skip=-1){
 function storeDiagrams(list,index){
   const env=environment(), previous=env.diagrams, selected=env.diagramIndex;
   env.diagrams=list;env.diagramIndex=index;
-  try{localStorage.setItem(key,JSON.stringify(db))}
+  try{cloud.store(db,true)}
   catch{
     env.diagrams=previous;env.diagramIndex=selected;
     toast("Not enough browser storage. Nothing was changed.");

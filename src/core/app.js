@@ -45,7 +45,8 @@ function toast(msg) {
 }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify(db));
+    cloud.store(db);
+    if(cloud.active())return;
     $("#status").innerHTML = icon("Check") + "Saved locally";
     $("#status").title = "Saved in this browser. Export JSON to keep a separate copy.";
   } catch {

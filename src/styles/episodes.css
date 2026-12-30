@@ -177,3 +177,7 @@ body.editing #studio:has(> #episodeLegend:not([hidden])){display:grid;grid-templ
 #columnEditor label{flex:1 1 200px;max-width:360px;margin:0;font-size:13px;font-weight:600}
 #columnEditor input{margin:5px 0 0;width:100%}
 #columnEditor [role=alert]{color:#ae3243;align-self:center}
+
+.emptyExamples{text-align:center;padding:clamp(36px,8vh,80px) 20px}
+.emptyExamples h2{margin:0;font-size:20px;letter-spacing:-.4px}
+.emptyExamples p{max-width:48ch;margin:12px auto 0;color:#52637c;line-height:1.6}

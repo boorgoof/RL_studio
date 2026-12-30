@@ -15,7 +15,7 @@ function editExample(){
     const others=ep().otherRuns||[];
     ep().runPosition=Math.max(0,Math.min(ep().runPosition||0,others.length-1));
     ep().run=others.splice(ep().runPosition,1)[0];
-    closeEditor();showScene(ep().run?-2:-1);
+    closeEditor();showScene(-2);
   };
 }
 

@@ -1,6 +1,27 @@
 function renderRun(selected) {
   const page=$("#examplePage");
-  let r=ep().run;
+  const r=ep().run;
+  const heading=`<div class="runHeading">
+      <h1>Examples</h1>
+      <div class="runHistory">
+        ${exampleActions()}
+        ${btn("Undo2","Undo","rewind(undoStack,redoStack)")}${btn("Redo2","Redo","rewind(redoStack,undoStack)")}
+      </div>
+    </div>`;
+  if(!r){
+    runResize?.disconnect();
+    page.innerHTML=`<article class="runPage">
+      ${heading}
+      <section class="runCard emptyExamples">
+        <h2>No examples yet for ${esc(environment().name)}</h2>
+        <p>Choose <strong>New example</strong> to start with Reset and add steps, or <strong>Import</strong> to load a CSV or JSON episode.</p>
+      </section>
+    </article>`;
+    page.scrollTop=0;
+    $(".runHistory [title=Undo]").disabled=!undoStack.length;
+    $(".runHistory [title=Redo]").disabled=!redoStack.length;
+    return;
+  }
   const runs=[...(ep().otherRuns||[])], count=r.moves.length;
   const lastStep=recordedStep(r,count);
   selected??=r.firstStep>1?1:0;
@@ -9,13 +30,7 @@ function renderRun(selected) {
   const {columns,moves}=stepTable(r);
   const states=[r.start,...r.moves.map(m=>m[1])];
   page.innerHTML=`<article class="runPage">
-    <div class="runHeading">
-      <h1>Examples</h1>
-      <div class="runHistory">
-        ${exampleActions()}
-        ${btn("Undo2","Undo","rewind(undoStack,redoStack)")}${btn("Redo2","Redo","rewind(redoStack,undoStack)")}
-      </div>
-    </div>
+    ${heading}
     <div class="exampleChoices" role="group" aria-label="Choose example">${runs.map((run,i)=>{
       const label="Example "+(i+1)+(run.title?" — "+run.title:"");
       return `<button data-run="${i}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${run===r}">${String(i+1).padStart(2,"0")}</button>`;

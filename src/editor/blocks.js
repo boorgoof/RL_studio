@@ -15,7 +15,7 @@ function locationLabel(key,i) {
 function fixedScope(label){
   return '<div class="scopeBar"><strong>'+esc(label)+'</strong><span>'+esc(environment().name)+' only.</span></div>';
 }
-function persistRange(){localStorage.setItem(key,JSON.stringify(db))}
+function persistRange(){cloud.store(db,true)}
 function editField(key, i) {
   const id=i+":"+key, local=!!ep().overrides[id];
   const n=field(key,i);

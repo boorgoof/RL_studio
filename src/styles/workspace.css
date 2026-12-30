@@ -1136,3 +1136,10 @@ form > .exampleEditor + .actions {
   }
 }
 
+
+#accountBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px;padding:16px 18px;background:white;border:1px solid #dfe6f0;border-radius:14px}
+#accountBar>div{flex:1 1 270px;min-width:0;overflow-wrap:anywhere}
+#accountBar strong{font-size:15px;color:#192945}
+#accountBar small{display:block;color:#546782;margin-top:4px;line-height:1.45}
+#accountBar .syncError,#status.syncError{color:#ac3041}
+#accountBar [hidden],header[hidden]{display:none}

@@ -107,7 +107,7 @@ function home() {
   $("#add").title = "New project";
   $("#add").onclick = () => nameProject("new");
   $("#library").innerHTML =
-    '<div class="wrap"><h1>My projects</h1><p>Open an environment to explore and edit its episode.</p><div class="gallery">' +
+    '<div class="wrap"><div id="accountBar"></div><h1>My projects</h1><p>Open an environment to explore and edit its episode.</p><div class="gallery">' +
     db.projects
       .map((p, i) => {
         const ep = setup(p),
@@ -129,6 +129,7 @@ function home() {
       })
       .join("") +
     `<button class="create" onclick="nameProject('new')">${icon("Plus")}New project</button></div></div>`;
+  cloud.accountBar();
   save();
 }
 function options(i) {

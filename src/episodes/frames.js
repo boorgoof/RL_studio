@@ -18,7 +18,7 @@ function commitRun(next,create=false,error=$("#runError")) {
   if(create&&previous)list.splice(e.runPosition||0,0,previous);
   // Check storage before replacing the current episode or dismissing the editor.
   e.run=next;e.otherRuns=list;
-  try {localStorage.setItem(key,JSON.stringify(db))}
+  try {cloud.store(db,true)}
   catch {
     error.textContent="Unable to save in this browser. Free storage or use a smaller image.";
     return false;

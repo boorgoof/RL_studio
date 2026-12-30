@@ -3,3 +3,56 @@
 
 # File locali di GitHub Modernize
 /.github/modernize/.runtime/
+
+# Local configuration and credentials
+.env
+.env.*
+!/.env.example
+*.local.*
+.aws/
+.ssh/
+.gnupg/
+.supabase/
+.netrc
+.npmrc
+id_rsa
+id_ed25519
+id_ecdsa
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+credentials.json
+client_secret*.json
+service-account*.json
+service_account*.json
+*firebase-adminsdk*.json
+secrets/
+supabase/.temp/
+supabase/.branches/
+
+# Personal data, archives and generated files
+AI.md
+private/
+exports/
+backups/
+*.zip
+*.tgz
+*.tar.gz
+*.bak
+*.dump
+*.sqlite*
+*.log
+/public/
+/dist/
+node_modules/
+__pycache__/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log.*
