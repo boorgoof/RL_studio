@@ -1,6 +1,6 @@
 # Attivare Google e Supabase in RL Studio
 
-RL Studio funziona subito come ospite. Per attivare il cloud serve una configurazione unica, a carico di chi pubblica il sito. I visitatori apriranno il link e potranno continuare come ospiti oppure premere **Sign in with Google**.
+RL Studio funziona subito come ospite e la [versione online](https://boorgoof.github.io/RL_studio/) non offre account. Questa guida serve a chi vuole attivare il cloud nella **propria copia**, con un proprio progetto Supabase. Negli esempi sostituisci `boorgoof` con il tuo nome utente GitHub.
 
 ## 1. Crea il database
 
@@ -11,7 +11,7 @@ RL Studio funziona subito come ospite. Per attivare il cloud serve una configura
 
 ## 2. Autorizza gli indirizzi del sito
 
-In Supabase apri **Authentication → URL Configuration**. Imposta come **Site URL** l’indirizzo pubblico effettivo. Per la repo attuale, con GitHub Pages senza dominio personalizzato, l’indirizzo previsto è `https://boorgoof.github.io/RL_studio/`.
+In Supabase apri **Authentication → URL Configuration**. Imposta come **Site URL** l’indirizzo pubblico effettivo. Per esempio, con GitHub Pages senza dominio personalizzato, l’indirizzo previsto è `https://boorgoof.github.io/RL_studio/`.
 
 In **Redirect URLs** aggiungi gli indirizzi che userai, rispettando maiuscole e barra finale.
 
